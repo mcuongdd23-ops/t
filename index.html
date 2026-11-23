@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scratch Kids Studio - Lập Trình & Trắc Nghiệm Tin Học 5 KNTT</title>
+  <style>
+    :root {
+      --primary: #4C97FF;
+      --primary-dark: #3373CC;
+      --secondary: #FFAB19;
+      --motion: #4C97FF;
+      --looks: #9966FF;
+      --sound: #CF63CF;
+      --events: #FFBF00;
+      --control: #FFAB19;
+      --sensing: #5CB1D6;
+      --operators: #59C059;
+      --variables: #FF8C1A;
+      --bg: #F0F4F8;
+      --card-bg: #FFFFFF;
+      --text: #1E293B;
+      --text-muted: #64748B;
+      --success: #10B981;
+      --danger: #EF4444;
+      --border: #E2E8F0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+
+    /* HEADER */
+    header {
+      background: linear-gradient(135deg, #FF6680 0%, #FFAB19 45%, #4C97FF 100%);
+      color: white;
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .logo-area { display: flex; align-items: center; gap: 12px; }
+    .logo-badge {
+      background: white;
+      color: #FF6680;
+      font-weight: 900;
+      font-size: 19px;
+      padding: 5px 12px;
+      border-radius: 18px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .header-title h1 { font-size: 18px; font-weight: 800; text-shadow: 1px 1px 2px rgba(0,0,0,0.25); }
+    .header-title p { font-size: 11.5px; opacity: 0.95; font-weight: 600; }
+
+    .header-controls { display: flex; gap: 8px; align-items: center; }
+    .btn-tool {
+      background: rgba(255,255,255,0.22);
+      border: 1px solid rgba(255,255,255,0.5);
+      color: white;
+      padding: 6px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s;
+    }
+    .btn-tool:hover { background: rgba(255,255,255,0.38); transform: translateY(-1px); }
+    .btn-tool.active { background: white; color: #3373CC; }
+
+    /* NAV TABS */
+    .tab-bar {
+      display: flex;
+      background: #FFFFFF;
+      padding: 8px 20px;
+      gap: 8px;
+      border-bottom: 2px solid var(--border);
+      overflow-x: auto;
+    }
+    .tab-btn {
+      padding: 9px 16px;
+      border: none;
+      background: #F1F5F9;
+      color: #64748B;
+      font-weight: 700;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { background: #E2E8F0; color: #1E293B; }
+    .tab-btn.active { background: #4C97FF; color: white; box-shadow: 0 3px 10px rgba(76,151,255,0.35); }
+
+    /* MAIN CONTAINER */
+    main { flex: 1; padding: 14px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: flex; gap: 14px; flex: 1; min-height: calc(100vh - 145px); }
+
+    /* LEFT PANEL */
+    .left-panel {
+      flex: 0 0 330px;
+      background: white;
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+    .lvl-btn {
+      padding: 7px 3px;
+      border: 2px solid var(--border);
+      background: white;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 11.5px;
+      cursor: pointer;
+      color: #64748B;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    .lvl-btn.active { border-color: #FFAB19; background: #FFF8E6; color: #D97706; }
+    .lvl-btn.completed { border-color: #10B981; background: #ECFDF5; color: #10B981; }
+
+    .mission-card {
+      background: #F8FAFC;
+      border: 2px dashed #CBD5E1;
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .mission-card h3 { font-size: 14px; color: #0F172A; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+    .mission-card p { font-size: 12px; color: #475569; line-height: 1.45; }
+    .mission-card .tip {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #0284C7;
+      background: #E0F2FE;
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .block-tray {
+      flex: 1;
+      background: #F8FAFC;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 380px;
+    }
+    .tray-title { font-size: 11px; font-weight: 800; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* SCRATCH BLOCKS */
+    .scratch-block {
+      padding: 8px 12px;
+      border-radius: 8px;
+      color: white;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: grab;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.18);
+      transition: transform 0.1s, box-shadow 0.1s;
+      position: relative;
+    }
+    .scratch-block:active { cursor: grabbing; transform: scale(0.97); }
+    .scratch-block.highlight { outline: 3px solid #FACC15; box-shadow: 0 0 14px #FACC15; }
+
+    .block-motion { background-color: var(--motion); border-left: 6px solid var(--primary-dark); }
+    .block-looks { background-color: var(--looks); border-left: 6px solid #774DCB; }
+    .block-sound { background-color: var(--sound); border-left: 6px solid #A842A8; }
+    .block-events { background-color: var(--events); border-left: 6px solid #CC9900; }
+    .block-control { background-color: var(--control); border-left: 6px solid #CC8800; }
+    .block-sensing { background-color: var(--sensing); border-left: 6px solid #3E94B8; }
+    .block-operators { background-color: var(--operators); border-left: 6px solid #3F9B3F; }
+    .block-variables { background-color: var(--variables); border-left: 6px solid #CC6B05; }
+
+    /* WORKSPACE */
+    .workspace-panel {
+      flex: 1;
+      background: white;
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    .workspace-header { display: flex; justify-content: space-between; align-items: center; }
+    .workspace-title { font-weight: 800; color: #334155; font-size: 13.5px; }
+    .workspace-dropzone {
+      flex: 1;
+      background: #F8FAFC;
+      border: 2px dashed #94A3B8;
+      border-radius: 12px;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      align-items: flex-start;
+      min-height: 380px;
+    }
+    .empty-prompt { color: #94A3B8; font-size: 12.5px; font-style: italic; margin: auto; text-align: center; }
+
+    /* STAGE */
+    .stage-panel {
+      flex: 0 0 470px;
+      background: white;
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    .stage-header { display: flex; justify-content: space-between; align-items: center; }
+    .stage-btn-group { display: flex; gap: 6px; }
+    .btn-green { background: #22C55E; color: white; border: none; padding: 7px 15px; border-radius: 20px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px; font-size: 12.5px; }
+    .btn-green:hover { background: #16A34A; }
+    .btn-red { background: #EF4444; color: white; border: none; padding: 7px 15px; border-radius: 20px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px; font-size: 12.5px; }
+    .btn-red:hover { background: #DC2626; }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 442px;
+      height: 330px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      background: #FFFFFF;
+      margin: 0 auto;
+    }
+    #scratchCanvas { width: 100%; height: 100%; display: block; }
+
+    .stage-stats {
+      display: flex;
+      justify-content: space-between;
+      background: #F8FAFC;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .dialog-bubble {
+      position: absolute;
+      background: white;
+      border: 2px solid #334155;
+      border-radius: 16px;
+      padding: 6px 12px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #0F172A;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+      display: none;
+      z-index: 10;
+      max-width: 220px;
+      text-align: center;
+    }
+    .math-input-box {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      background: rgba(255,255,255,0.96);
+      border: 2px solid #4C97FF;
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: none;
+      gap: 8px;
+      align-items: center;
+      z-index: 10;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    }
+    .math-input-box input { flex: 1; padding: 7px 10px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 13.5px; font-weight: 800; outline: none; }
+    .math-input-box button { background: #4C97FF; color: white; border: none; padding: 7px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+
+    /* TAB 2: ĐẤU TRƯỜNG TRẮC NGHIỆM */
+    #tab-quiz { width: 100%; max-width: 900px; margin: 0 auto; flex-direction: column; }
+    .quiz-nav-modes { display: flex; gap: 10px; margin-bottom: 12px; }
+    .quiz-card {
+      background: white;
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .quiz-meta { display: flex; justify-content: space-between; align-items: center; }
+    .quiz-badge { background: #E0F2FE; color: #0284C7; padding: 4px 10px; border-radius: 12px; font-weight: 800; font-size: 11px; }
+    .quiz-question { font-size: 16.5px; font-weight: 800; color: #0F172A; line-height: 1.5; }
+    .quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .quiz-opt-btn {
+      background: #F8FAFC;
+      border: 2px solid var(--border);
+      padding: 13px 15px;
+      border-radius: 12px;
+      text-align: left;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .quiz-opt-btn:hover { border-color: #4C97FF; background: #EFF6FF; }
+    .quiz-opt-btn.correct { background: #DCFCE7; border-color: #10B981; color: #065F46; font-weight: 700; }
+    .quiz-opt-btn.wrong { background: #FEE2E2; border-color: #EF4444; color: #991B1B; font-weight: 700; }
+    .quiz-explain {
+      background: #F0FDF4;
+      border-left: 4px solid #10B981;
+      padding: 12px 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      color: #166534;
+      display: none;
+      line-height: 1.5;
+    }
+
+    /* TAB 3: BÁC SĨ SỬA LỖI (DEBUGGER) */
+    #tab-debug { width: 100%; max-width: 900px; margin: 0 auto; flex-direction: column; }
+    .debug-card {
+      background: white;
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .debug-scenario { background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 12px; padding: 14px; font-size: 13.5px; color: #92400E; line-height: 1.5; }
+    .debug-code-box { background: #1E293B; border-radius: 12px; padding: 14px; color: #F8FAFC; font-family: monospace; font-size: 13px; line-height: 1.6; }
+    .debug-options { display: flex; flex-direction: column; gap: 8px; }
+    .debug-opt-btn {
+      background: #F8FAFC;
+      border: 2px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 12px;
+      text-align: left;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #334155;
+      transition: all 0.2s;
+    }
+    .debug-opt-btn:hover { border-color: #FFAB19; background: #FFFDF5; }
+    .debug-opt-btn.correct { background: #DCFCE7; border-color: #10B981; color: #065F46; }
+    .debug-opt-btn.wrong { background: #FEE2E2; border-color: #EF4444; color: #991B1B; }
+
+    /* MODAL HOÀN THÀNH */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-box {
+      background: white;
+      padding: 26px;
+      border-radius: 20px;
+      text-align: center;
+      max-width: 420px;
+      width: 90%;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes popIn { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    .modal-box h2 { font-size: 21px; color: #1E293B; margin-bottom: 6px; }
+    .modal-box p { font-size: 13.5px; color: #64748B; margin-bottom: 16px; line-height: 1.5; }
+    .modal-box button { background: #4C97FF; color: white; border: none; padding: 10px 22px; border-radius: 12px; font-size: 14px; font-weight: 800; cursor: pointer; }
+
+    /* CONFETTI CANVAS */
+    #confettiCanvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 99;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="confettiCanvas"></canvas>
+
+  <header>
+    <div class="logo-area">
+      <div class="logo-badge">SCRATCH 5</div>
+      <div class="header-title">
+        <h1>Học Viện Lập Trình & Đấu Trường Tin Học 5</h1>
+        <p>Bộ sách Kết Nối Tri Thức Với Cuộc Sống • Đầy Đủ 16 Bài Học</p>
+      </div>
+    </div>
+    <div class="header-controls">
+      <button class="btn-tool active" id="btnBgm" onclick="toggleBgm()">🎵 Nhạc: BẬT</button>
+      <button class="btn-tool" id="btnGrid" onclick="toggleGrid()">📐 Trục Tọa Độ X-Y</button>
+      <button class="btn-tool" id="btnSlow" onclick="toggleSlowMo()">⏱️ Gỡ Lỗi Chậm</button>
+    </div>
+  </header>
+
+  <nav class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('adventure')">🚀 Chiến Dịch 10 Ải Lập Trình</button>
+    <button class="tab-btn" onclick="switchTab('quiz')">🧠 Đấu Trường 15 Câu Thi & 30 Câu Luyện KNTT</button>
+    <button class="tab-btn" onclick="switchTab('debug')">🛠️ Bác Sĩ Sửa Lỗi (Gỡ Bug Scratch)</button>
+    <button class="tab-btn" onclick="switchTab('creative')">🎨 Xưởng Bút Vẽ Hình Học Toán 5</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: 10 ẢI LẬP TRÌNH -->
+    <div id="tab-adventure" class="tab-content active">
+      <div class="left-panel">
+        <div class="tray-title" style="display:flex; justify-content:space-between;">
+          <span>Bản Đồ 10 Ải Thử Thách</span>
+          <span id="completedBadge" style="color:#10B981; font-weight:800;">0/10 Đạt</span>
+        </div>
+        <div class="level-grid">
+          <button class="lvl-btn active" onclick="loadMission(1)">Ải 1</button>
+          <button class="lvl-btn" onclick="loadMission(2)">Ải 2</button>
+          <button class="lvl-btn" onclick="loadMission(3)">Ải 3</button>
+          <button class="lvl-btn" onclick="loadMission(4)">Ải 4</button>
+          <button class="lvl-btn" onclick="loadMission(5)">Ải 5</button>
+          <button class="lvl-btn" onclick="loadMission(6)">Ải 6</button>
+          <button class="lvl-btn" onclick="loadMission(7)">Ải 7</button>
+          <button class="lvl-btn" onclick="loadMission(8)">Ải 8</button>
+          <button class="lvl-btn" onclick="loadMission(9)">Ải 9</button>
+          <button class="lvl-btn" onclick="loadMission(10)">Ải 10</button>
+        </div>
+
+        <div class="mission-card">
+          <h3 id="missionTitle">Ải 1: Mê Cung Chú Chuột (Bài 1)</h3>
+          <p id="missionDesc">Điều khiển chú Chuột xuất phát từ Lối vào đi theo các phím mũi tên đến Lối ra!</p>
+          <div class="tip" id="missionTip">Mẹo: Sử dụng ngón trỏ, ngón giữa và ngón áp út tay phải để bấm các phím mũi tên!</div>
+        </div>
+
+        <div class="tray-title">Kho Khối Lệnh (Bấm hoặc Kéo để lắp)</div>
+        <div class="block-tray" id="blockTray"></div>
+      </div>
+
+      <div class="workspace-panel">
+        <div class="workspace-header">
+          <div class="workspace-title">Khu Vực Lắp Ghép Chương Trình Scratch</div>
+          <button class="btn-tool" style="color: #64748B; border-color: #CBD5E1;" onclick="clearWorkspace()">🗑️ Xóa hết</button>
+        </div>
+        <div class="workspace-dropzone" id="workspaceDropzone" ondragover="allowDrop(event)" ondrop="handleDrop(event)">
+          <div class="empty-prompt">Kéo thả hoặc nhấp chọn khối lệnh từ cột trái vào đây...</div>
+        </div>
+      </div>
+
+      <div class="stage-panel">
+        <div class="stage-header">
+          <div style="font-weight: 800; color: #1E293B; font-size: 13.5px;">Sân Khấu Lập Trình (Stage)</div>
+          <div class="stage-btn-group">
+            <button class="btn-green" onclick="runCode()">🚩 Chạy (Cờ Xanh)</button>
+            <button class="btn-red" onclick="stopCode()">🛑 Dừng lại</button>
+          </div>
+        </div>
+
+        <div class="canvas-wrapper">
+          <canvas id="scratchCanvas" width="442" height="330"></canvas>
+          <div class="dialog-bubble" id="speechBubble">Xin chào!</div>
+          <div class="math-input-box" id="mathInputBox">
+            <span id="mathQuestionText" style="font-weight: 800; color: #0284C7; font-size: 13px;">3 + 5 = ?</span>
+            <input type="number" id="mathUserAnswer" placeholder="Nhập kết quả...">
+            <button onclick="submitMathAnswer()">Trả Lời</button>
+          </div>
+        </div>
+
+        <div class="stage-stats">
+          <span>X: <strong id="valX">-180</strong></span>
+          <span>Y: <strong id="valY">0</strong></span>
+          <span>Điểm: <strong id="valScore" style="color:#10B981;">0</strong></span>
+          <span>Thời gian: <strong id="valTimer" style="color:#F59E0B;">0s</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: ĐẤU TRƯỜNG TRẮC NGHIỆM -->
+    <div id="tab-quiz" class="tab-content">
+      <div class="quiz-nav-modes">
+        <button class="tab-btn active" id="btnModeExam" onclick="setQuizMode('exam')">📝 Bài Thi Chuẩn 15 Câu KNTT</button>
+        <button class="tab-btn" id="btnModePractice" onclick="setQuizMode('practice')">📚 Ngân Hàng 30 Câu Luyện Tập Toàn Diện</button>
+      </div>
+
+      <div class="quiz-card">
+        <div class="quiz-meta">
+          <span class="quiz-badge" id="quizTopicTag">CHỦ ĐỀ 6: GIẢI QUYẾT VẤN ĐỀ VỚI MÁY TÍNH</span>
+          <span style="font-size: 13px; font-weight: 800; color: #4C97FF;">CÂU <span id="quizIndex">1</span> / <span id="quizTotal">15</span></span>
+          <span style="font-size: 14px; font-weight: 800; color: #10B981;">Điểm: <span id="quizScore">0</span></span>
+        </div>
+        <div class="quiz-question" id="quizQuestion">Đang tải câu hỏi...</div>
+        <div class="quiz-options" id="quizOptions"></div>
+        <div class="quiz-explain" id="quizExplain"></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
+          <button class="btn-tool" style="color: #64748B; border-color: #CBD5E1;" onclick="prevQuizQuestion()">⬅️ Câu trước</button>
+          <button class="btn-tool active" id="btnNextQuiz" onclick="nextQuizQuestion()">Câu tiếp theo ➡️</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: BÁC SĨ SỬA LỖI (DEBUGGER) -->
+    <div id="tab-debug" class="tab-content">
+      <div class="debug-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="quiz-badge" style="background:#FEF3C7; color:#B45309;">PHÒNG KHÁM LỖI LẬP TRÌNH SCRATCH</span>
+          <span style="font-size:13px; font-weight:800; color:#FFAB19;">CA BỆNH <span id="bugIndex">1</span> / 5</span>
+        </div>
+        <h3 id="bugTitle" style="font-size:17px; color:#1E293B;">Ca 1: Chú Vẹt bay chạm mép bị lộn ngược đầu!</h3>
+        <div class="debug-scenario" id="bugScenario">
+          <strong>Tình huống:</strong> Khoa viết chương trình điều khiển chú vẹt bay liên tục qua lại sân khấu. Nhưng khi vẹt chạm cạnh sân khấu và bật lại thì chú vẹt bị lộn ngược đầu xuống đất trông rất kì lạ.
+        </div>
+        <div class="debug-code-box" id="bugCode">
+[Khi bấm vào 🚩]
+[liên tục]
+    [di chuyển 10 bước]
+    [trang phục kế tiếp]
+    [đợi 0.5 giây]
+    [bật lại nếu chạm cạnh]
+        </div>
+        <div style="font-size:13.5px; font-weight:800; color:#0F172A;">Theo em, Khoa cần thêm lệnh nào vào chương trình để chú vẹt không bị lộn ngược?</div>
+        <div class="debug-options" id="debugOptions"></div>
+        <div class="quiz-explain" id="debugExplain"></div>
+        <div style="text-align:right;">
+          <button class="btn-tool active" onclick="nextBug()">Ca bệnh tiếp theo ➡️</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: XƯỞNG BÚT VẼ TOÁN HỌC -->
+    <div id="tab-creative" class="tab-content">
+      <div class="left-panel">
+        <div class="tray-title">Mẫu Bút Vẽ Hình Học Toán Lớp 5</div>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button class="lvl-btn active" style="flex:1;" onclick="loadCreativeSample('square')">📐 Hình vuông (4 cạnh)</button>
+          <button class="lvl-btn" style="flex:1;" onclick="loadCreativeSample('triangle')">🔺 Tam giác đều (3 cạnh)</button>
+          <button class="lvl-btn" style="flex:1;" onclick="loadCreativeSample('star')">⭐ Ngôi sao (5 cánh)</button>
+          <button class="lvl-btn" style="flex:1;" onclick="loadCreativeSample('flower')">🌸 Bông hoa đa sắc</button>
+        </div>
+        <div class="tray-title" style="margin-top: 10px;">Khối Lệnh Bút Vẽ Scratch</div>
+        <div class="block-tray" id="creativeTray"></div>
+      </div>
+
+      <div class="workspace-panel">
+        <div class="workspace-header">
+          <div class="workspace-title">Khu Vực Ghép Khối Lệnh Vẽ Hình</div>
+          <button class="btn-tool" style="color: #64748B; border-color: #CBD5E1;" onclick="clearCreativeWorkspace()">🗑️ Xóa hết</button>
+        </div>
+        <div class="workspace-dropzone" id="creativeDropzone" ondragover="allowDrop(event)" ondrop="handleDropCreative(event)">
+          <div class="empty-prompt">Kéo thả khối vẽ vào đây...</div>
+        </div>
+      </div>
+
+      <div class="stage-panel">
+        <div class="stage-header">
+          <div style="font-weight: 800; color: #1E293B; font-size: 13.5px;">Sân Khấu Bút Vẽ Trực Quan</div>
+          <div class="stage-btn-group">
+            <button class="btn-green" onclick="runCreativeCode()">🚩 Vẽ</button>
+            <button class="btn-red" onclick="clearCreativeTrail()">🧹 Xóa Bảng</button>
+          </div>
+        </div>
+        <div class="canvas-wrapper">
+          <canvas id="creativeCanvas" width="442" height="330"></canvas>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL HOÀN THÀNH -->
+  <div class="modal-overlay" id="finishModal">
+    <div class="modal-box">
+      <div style="font-size: 48px; margin-bottom: 6px;">🎉</div>
+      <h2 id="modalTitle">Xuất Sắc!</h2>
+      <p id="modalDesc">Bạn đã hoàn thành thử thách thành công.</p>
+      <button onclick="nextLevelOrClose()">Tiếp Tục ➡️</button>
+    </div>
+  </div>
+
+  <script>
+    // --- ÂM THANH SYNTHESIZER OFFLINE (Web Audio API) ---
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    let isBgmOn = true;
+    let bgmTimer = null;
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new AudioCtx();
+    }
+
+    function playTone(freq, type, duration, delay = 0, vol = 0.15) {
+      try {
+        initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+      } catch(e) {}
+    }
+
+    function sfxSnap() { playTone(450, 'sine', 0.05, 0, 0.1); }
+    function sfxCorrect() {
+      playTone(523.25, 'triangle', 0.1, 0, 0.2);
+      playTone(659.25, 'triangle', 0.1, 0.08, 0.2);
+      playTone(783.99, 'triangle', 0.2, 0.16, 0.2);
+      playTone(1046.50, 'triangle', 0.35, 0.25, 0.2);
+    }
+    function sfxWrong() {
+      playTone(200, 'sawtooth', 0.2, 0, 0.2);
+      playTone(150, 'sawtooth', 0.3, 0.15, 0.2);
+    }
+    function sfxMeow() {
+      try {
+        initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(550, audioCtx.currentTime + 0.3);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.35);
+      } catch(e) {}
+    }
+
+    const bgmNotes = [261.63, 293.66, 329.63, 349.23, 392.00, 329.63, 293.66, 392.00];
+    let bgmIndex = 0;
+    function startBgm() {
+      if (bgmTimer) clearInterval(bgmTimer);
+      if (!isBgmOn) return;
+      bgmTimer = setInterval(() => {
+        if (!isBgmOn) return;
+        playTone(bgmNotes[bgmIndex % bgmNotes.length], 'triangle', 0.2, 0, 0.04);
+        bgmIndex++;
+      }, 350);
+    }
+
+    function toggleBgm() {
+      initAudio();
+      isBgmOn = !isBgmOn;
+      const btn = document.getElementById('btnBgm');
+      if (isBgmOn) {
+        btn.innerText = '🎵 Nhạc: BẬT';
+        btn.classList.add('active');
+        startBgm();
+      } else {
+        btn.innerText = '🔇 Nhạc: TẮT';
+        btn.classList.remove('active');
+        if (bgmTimer) clearInterval(bgmTimer);
+      }
+    }
+
+    // --- PHÁO HOA CONFETTI ---
+    const confCanvas = document.getElementById('confettiCanvas');
+    const confCtx = confCanvas.getContext('2d');
+    let confettiParticles = [];
+
+    function launchConfetti() {
+      confCanvas.width = window.innerWidth;
+      confCanvas.height = window.innerHeight;
+      confCanvas.style.display = 'block';
+      confettiParticles = [];
+      for (let i = 0; i < 90; i++) {
+        confettiParticles.push({
+          x: window.innerWidth / 2,
+          y: window.innerHeight / 2,
+          vx: (Math.random() - 0.5) * 18,
+          vy: (Math.random() - 0.5) * 18 - 4,
+          size: Math.random() * 8 + 4,
+          color: ['#4C97FF', '#FFAB19', '#FF6680', '#59C059', '#9966FF'][Math.floor(Math.random() * 5)],
+          life: 65
+        });
+      }
+      function animConf() {
+        confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+        let alive = false;
+        confettiParticles.forEach(p => {
+          if (p.life > 0) {
+            alive = true;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.35;
+            p.life--;
+            confCtx.fillStyle = p.color;
+            confCtx.fillRect(p.x, p.y, p.size, p.size);
+          }
+        });
+        if (alive) requestAnimationFrame(animConf);
+        else confCanvas.style.display = 'none';
+      }
+      animConf();
+    }
+
+    // --- 10 ẢI THỬ THÁCH BÁM SÁT SGK TIN HỌC 5 KNTT ---
+    const MISSIONS = {
+      1: {
+        title: 'Ải 1: Mê Cung Chú Chuột (Bài 1)',
+        desc: 'Điều khiển chú Chuột xuất phát từ Lối vào bằng các phím mũi tên đến Lối ra!',
+        tip: 'Dùng ngón trỏ, ngón giữa và ngón áp út của bàn tay phải để nhấn các phím mũi tên (Hình 2 SGK trang 7).',
+        isMaze: true,
+        availableBlocks: [
+          { type: 'events', text: 'khi bấm vào 🚩' },
+          { type: 'sensing', text: 'phím [mũi tên phải] được bấm: đi phải', action: 'maze_right' },
+          { type: 'sensing', text: 'phím [mũi tên lên] được bấm: đi lên', action: 'maze_up' },
+          { type: 'motion', text: 'di chuyển 30 bước về lối ra', action: 'maze_solve' }
+        ]
+      },
+      2: {
+        title: 'Ải 2: Cấu Trúc Tuần Tự - Mèo Chào (Bài 10)',
+        desc: 'Lập trình tuần tự: Di chuyển 100 bước, nói "Xin chào!", kêu Meo, và nói "Rất vui được gặp các bạn." (Hình 73 SGK).',
+        tip: 'Trong cấu trúc tuần tự, các lệnh được thực hiện lần lượt từ trên xuống dưới theo thứ tự.',
+        availableBlocks: [
+          { type: 'events', text: 'khi bấm vào 🚩' },
+          { type: 'motion', text: 'di chuyển 100 bước', action: 'step_move' },
+          { type: 'looks', text: 'nói [Xin chào!] trong 2 giây', action: 'step_hello' },
+          { type: 'sound', text: 'phát âm thanh [Meow] đến hết', action: 'step_meow' },
+          { type: 'looks', text: 'nói [Rất vui được gặp các bạn.]', action: 'step_glad' }
+        ]
+      },
+      3: {
+        title: 'Ải 3: Cấu Trúc Lặp - Vỗ Cánh 5 Lần (Bài 11)',
+        desc: 'Lập trình cho chú Vẹt vỗ cánh 5 lần bằng lệnh lặp với số lần biết trước [lặp lại 5 lần].',
+        tip: 'Lệnh [lặp lại 5] giúp chương trình ngắn gọn thay vì phải xếp 15 khối lệnh giống nhau.',
+        availableBlocks: [
+          { type: 'events', text: 'khi bấm vào 🚩' },
+          { type: 'control', text: 'lặp lại 5 lần: vỗ cánh', action: 'loop_flap', count: 5 },
+          { type: 'looks', text: 'trang phục kế tiếp', action: 'next_costume' }
+        ]
+      },
+      4: {
+        title: 'Ải 4: Lặp Liên Tục & Bật Lại (Bài 12)',
+        desc: 'Lập trình chú Vẹt bay liên tục, vỗ cánh, chạm cạnh thì bật lại và không bị lộn ngược!',
+        tip: 'Cần có lệnh [đặt kiểu xoay trái - phải] để khi vẹt bật lại không bị lộn đầu xuống đất (SGK trang 60).',
+        availableBlocks: [
+          { type: 'events', text: 'khi bấm vào 🚩' },
+          { type: 'motion', text: 'đặt kiểu xoay [trái - phải]', action: 'set_rot' },
+          { type: 'control', text: 'liên tục: bay, vỗ cánh, chạm cạnh bật lại', action: 'loop_bounce' }
+        ]
+      },
+      5: {
+        title: 'Ải 5: Cấu Trúc Rẽ Nhánh - Mèo Đổi Màu (Bài 13)',
+        desc: 'Rẽ nhánh dạng đủ: Nếu chạm con trỏ chuột thì mèo đổi màu, nếu không thì trở về màu ban đầu!',
+        tip: 'Cấu trúc đủ: [nếu chạm chuột thì đổi màu, nếu không thì bỏ hiệu ứng đồ họa] (SGK trang 64).',
+        availableBlocks: [
+          { type: 'events', text: 'khi bấm vào 🚩' },
+          { type: 'control', text: 'liên tục: nếu chạm chuột thì đổi màu, nếu không bỏ hiệu ứng', action: 'branch_color' }
+        ]
+      },
+      6: {
+        title: 'Ải 6: Sử Dụng Biến "Trả Lời" (Bài 14)',
+        desc: 'Dùng lệnh [hỏi Tên của bạn là gì? và đợi] kết hợp biến [trả lời] để nhân vật chào đúng tên người dùng!',
+        tip: 'Biến [trả lời] thuộc nhóm Cảm biến, lưu trữ dữ liệu người dùng vừa nhập từ bàn phím.',
+        isAskName: true,
+        availableBlocks: [
+          { type: 'events', text: 'khi bấm vào 🚩' },
+          { type: 'sensing', text: 'hỏi [Tên của bạn là gì?] và đợi', action: 'ask_name' },
+          { type: 'looks', text: 'nói kết hợp [Xin chào bạn ] + [trả lời]', action: 'say_name' }
+        ]
+      },
+      7: {
+        title: 'Ải 7: Biểu Thức Tính Chu Vi HCN (Bài 15)',
+        desc: 'Lập trình biểu thức Scratch tính chu vi hình chữ nhật: (a + b) * 2 với a=6, b=4 nhập từ bàn phím!',
+        tip: 'Scratch không có dấu ngoặc tròn, phép toán thực hiện từ trong ra ngoài (SGK trang 74).',
+        isMathCalc: true,
+        availableBlocks: [
+          { type: 'events', text: 'khi bấm vào 🚩' },
+          { type: 'operators', text: 'tính chu vi = (a + b) * 2', action: 'calc_perimeter' }
+        ]
+      },
+      8: {
+        title: 'Ải 8: Trò Chơi Mèo Bắt Bóng (Bài 16)',
+        desc: 'Bóng liên tục lướt ngẫu nhiên, Mèo di chuyển theo chuột. Nếu chạm bóng thì Điểm tăng thêm 1!',
+        tip: 'Đây là dự án hoàn chỉnh ở Bài 16: phối hợp biến Điểm, cảm biến va chạm và kịch bản trò chơi.',
+        isCatBall: true,
+        availableBlocks: [
+          { type: 'events', text: 'khi bấm vào 🚩' },
+          { type: 'control', text: 'khởi động trò chơi Mèo Bắt Bóng', action: 'start_cat_ball' }
+        ]
+      },
+      9: {
+        title: 'Ải 9: Toán Ngẫu Nhiên & Chia Lấy Dư (Bài 15)',
+        desc: 'Lập trình tạo ra 2 số ngẫu nhiên từ 1 đến 10, kiểm tra xem số a có chia hết cho số b không!',
+        tip: 'Khối lệnh [a chia lấy dư b = 0] dùng để kiểm tra tính chia hết trong toán học.',
+        isModulo: true,
+        availableBlocks: [
+          { type: 'events', text: 'khi bấm vào 🚩' },
+          { type: 'operators', text: 'lấy ngẫu nhiên & hỏi phép chia hết', action: 'ask_modulo' }
+        ]
+      },
+      10: {
+        title: 'Ải 10: Đấu Trường Sinh Tồn Scratch (Master Game)',
+        desc: 'Vận dụng toàn diện: Điều khiển Mèo né Thiên thạch rơi, bắt Ngôi sao tích 5 Điểm để phá đảo!',
+        tip: 'Phối hợp rẽ nhánh, biến số, tọa độ và cảm biến va chạm.',
+        isMasterGame: true,
+        availableBlocks: [
+          { type: 'events', text: 'khi bấm vào 🚩' },
+          { type: 'control', text: 'bắt đầu Đấu Trường Sinh Tồn 10 Điểm', action: 'start_survival' }
+        ]
+      }
+    };
+
+    let currentLvl = 1;
+    let completedLevels = new Set();
+    let showGrid = false;
+    let slowMo = false;
+    let isRunning = false;
+    let animId = null;
+
+    let cat = { x: -180, y: 0, size: 38, colorEffect: 0 };
+    let mouseChar = { x: -180, y: -120, size: 28 };
+    let ball = { x: 80, y: 40, size: 30 };
+    let star = { x: 0, y: 60, size: 26 };
+    let rock = { x: 100, y: 150, size: 30, speed: 3 };
+    let parrot = { x: 0, y: 50, size: 36, costume: 0, dir: 1 };
+    let score = 0;
+    let gameTime = 0;
+    let timerInterval = null;
+
+    const canvas = document.getElementById('scratchCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function scratchToCanvas(sx, sy) {
+      return {
+        x: canvas.width / 2 + sx,
+        y: canvas.height / 2 - sy
+      };
+    }
+
+    function toggleGrid() {
+      showGrid = !showGrid;
+      document.getElementById('btnGrid').classList.toggle('active', showGrid);
+      drawScene();
+    }
+    function toggleSlowMo() {
+      slowMo = !slowMo;
+      document.getElementById('btnSlow').classList.toggle('active', slowMo);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+      document.getElementById('tab-' + tabId).classList.add('active');
+      if (tabId === 'adventure') drawScene();
+      if (tabId === 'quiz') renderQuiz();
+      if (tabId === 'debug') renderBug();
+      if (tabId === 'creative') initCreative();
+    }
+
+    // --- VẼ SÂN KHẤU (CANVAS) ---
+    function drawScene() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Nền sân khấu
+      if (currentLvl === 1) {
+        // Nền mê cung
+        ctx.fillStyle = '#FEF3C7';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        drawMaze();
+      } else {
+        ctx.fillStyle = '#E0F2FE';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#86EFAC';
+        ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
+      }
+
+      // Trục tọa độ
+      if (showGrid) {
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+
+        ctx.beginPath();
+        ctx.moveTo(0, canvas.height / 2);
+        ctx.lineTo(canvas.width, canvas.height / 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(canvas.width / 2, 0);
+        ctx.lineTo(canvas.width / 2, canvas.height);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#64748B';
+        ctx.font = '10px monospace';
+        ctx.fillText('(0,0)', canvas.width / 2 + 4, canvas.height / 2 - 4);
+        ctx.fillText('X: -220', 10, canvas.height / 2 - 4);
+        ctx.fillText('X: 220', canvas.width - 48, canvas.height / 2 - 4);
+        ctx.fillText('Y: 160', canvas.width / 2 + 4, 14);
+        ctx.fillText('Y: -160', canvas.width / 2 + 4, canvas.height - 8);
+      }
+
+      // Vẽ nhân vật tương ứng từng Ải
+      if (currentLvl === 1) {
+        // Chuột
+        const mPos = scratchToCanvas(mouseChar.x, mouseChar.y);
+        ctx.fillStyle = '#64748B';
+        ctx.beginPath();
+        ctx.arc(mPos.x, mPos.y, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#F472B6';
+        ctx.beginPath();
+        ctx.arc(mPos.x - 7, mPos.y - 10, 5, 0, Math.PI * 2);
+        ctx.arc(mPos.x + 7, mPos.y - 10, 5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (currentLvl === 3 || currentLvl === 4) {
+        // Vẹt (Parrot)
+        const pPos = scratchToCanvas(parrot.x, parrot.y);
+        ctx.save();
+        ctx.translate(pPos.x, pPos.y);
+        if (parrot.dir === -1) ctx.scale(-1, 1);
+        ctx.fillStyle = '#EF4444';
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#3B82F6';
+        if (parrot.costume === 0) {
+          ctx.beginPath(); ctx.ellipse(0, -14, 16, 7, -0.4, 0, Math.PI*2); ctx.fill();
+        } else {
+          ctx.beginPath(); ctx.ellipse(0, 14, 16, 7, 0.4, 0, Math.PI*2); ctx.fill();
+        }
+        ctx.fillStyle = '#F59E0B';
+        ctx.beginPath(); ctx.moveTo(14, -2); ctx.lineTo(24, 2); ctx.lineTo(14, 6); ctx.fill();
+        ctx.restore();
+      } else if (currentLvl === 8) {
+        // Mèo và Trái bóng (Cat & Ball)
+        drawCat();
+        const bPos = scratchToCanvas(ball.x, ball.y);
+        ctx.fillStyle = '#F43F5E';
+        ctx.beginPath();
+        ctx.arc(bPos.x, bPos.y, ball.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FACC15';
+        ctx.beginPath();
+        ctx.arc(bPos.x, bPos.y, ball.size / 4, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (currentLvl === 10) {
+        // Master Survival: Mèo, Sao, Đá
+        drawCat();
+        // Sao
+        const sPos = scratchToCanvas(star.x, star.y);
+        ctx.fillStyle = '#FACC15';
+        ctx.beginPath();
+        ctx.arc(sPos.x, sPos.y, star.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+        // Đá
+        const rPos = scratchToCanvas(rock.x, rock.y);
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.arc(rPos.x, rPos.y, rock.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        drawCat();
+      }
+
+      // Cập nhật tọa độ hiển thị
+      document.getElementById('valX').innerText = Math.round(currentLvl === 1 ? mouseChar.x : (currentLvl === 3 || currentLvl === 4 ? parrot.x : cat.x));
+      document.getElementById('valY').innerText = Math.round(currentLvl === 1 ? mouseChar.y : (currentLvl === 3 || currentLvl === 4 ? parrot.y : cat.y));
+      document.getElementById('valScore').innerText = score;
+      document.getElementById('valTimer').innerText = gameTime + 's';
+    }
+
+    function drawCat() {
+      const cPos = scratchToCanvas(cat.x, cat.y);
+      ctx.fillStyle = cat.colorEffect > 0 ? `hsl(${cat.colorEffect * 40}, 90%, 55%)` : '#FF9900';
+      ctx.beginPath();
+      ctx.arc(cPos.x, cPos.y, cat.size / 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tai
+      ctx.fillStyle = '#D97706';
+      ctx.beginPath();
+      ctx.moveTo(cPos.x - 11, cPos.y - 13);
+      ctx.lineTo(cPos.x - 17, cPos.y - 26);
+      ctx.lineTo(cPos.x - 3, cPos.y - 17);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cPos.x + 11, cPos.y - 13);
+      ctx.lineTo(cPos.x + 17, cPos.y - 26);
+      ctx.lineTo(cPos.x + 3, cPos.y - 17);
+      ctx.fill();
+
+      // Mắt
+      ctx.fillStyle = 'white';
+      ctx.beginPath();
+      ctx.arc(cPos.x - 6, cPos.y - 3, 5, 0, Math.PI * 2);
+      ctx.arc(cPos.x + 6, cPos.y - 3, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'black';
+      ctx.beginPath();
+      ctx.arc(cPos.x - 5, cPos.y - 3, 2.5, 0, Math.PI * 2);
+      ctx.arc(cPos.x + 7, cPos.y - 3, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawMaze() {
+      ctx.strokeStyle = '#78350F';
+      ctx.lineWidth = 6;
+      // Khung mê cung
+      ctx.strokeRect(40, 20, 360, 280);
+      // Lối vào và Lối ra
+      ctx.fillStyle = '#10B981';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('Lối Vào 🐁', 45, 290);
+      ctx.fillStyle = '#EF4444';
+      ctx.fillText('🧀 Lối Ra', 330, 40);
+
+      // Tường mê cung
+      ctx.beginPath();
+      ctx.moveTo(40, 100); ctx.lineTo(160, 100); ctx.lineTo(160, 220);
+      ctx.moveTo(120, 20); ctx.lineTo(120, 70);
+      ctx.moveTo(220, 60); ctx.lineTo(220, 180); ctx.lineTo(320, 180);
+      ctx.moveTo(280, 180); ctx.lineTo(280, 280);
+      ctx.moveTo(180, 240); ctx.lineTo(240, 240);
+      ctx.stroke();
+    }
+
+    // --- TẢI ẢI LẬP TRÌNH ---
+    function loadMission(lvl) {
+      currentLvl = lvl;
+      document.querySelectorAll('.level-grid .lvl-btn').forEach((b, idx) => {
+        b.classList.toggle('active', idx + 1 === lvl);
+      });
+
+      const m = MISSIONS[lvl];
+      document.getElementById('missionTitle').innerText = m.title;
+      document.getElementById('missionDesc').innerText = m.desc;
+      document.getElementById('missionTip').innerText = 'Mẹo: ' + m.tip;
+
+      // Đặt lại các biến
+      cat = { x: -180, y: 0, size: 38, colorEffect: 0 };
+      mouseChar = { x: -160, y: -110, size: 28 };
+      parrot = { x: 0, y: 50, size: 36, costume: 0, dir: 1 };
+      ball = { x: 80, y: 40, size: 30 };
+      star = { x: 0, y: 60, size: 26 };
+      rock = { x: 100, y: 140, size: 30, speed: 3 };
+      score = 0;
+      gameTime = 0;
+
+      if (timerInterval) clearInterval(timerInterval);
+      stopCode();
+      hideSpeech();
+      hideMathBox();
+      clearWorkspace();
+
+      // Nạp danh sách khối lệnh
+      const tray = document.getElementById('blockTray');
+      tray.innerHTML = '';
+      m.availableBlocks.forEach(blk => {
+        const el = createBlockElement(blk);
+        tray.appendChild(el);
+      });
+
+      drawScene();
+    }
+
+    function createBlockElement(data) {
+      const div = document.createElement('div');
+      div.className = `scratch-block block-${data.type}`;
+      div.draggable = true;
+      div.dataset.action = data.action || '';
+      div.dataset.count = data.count || '';
+      div.innerHTML = `<span>🧩</span> <span>${data.text}</span>`;
+
+      div.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('text/plain', JSON.stringify(data));
+      });
+      div.addEventListener('click', () => {
+        cloneBlockToWorkspace(data);
+        sfxSnap();
+      });
+      return div;
+    }
+
+    function cloneBlockToWorkspace(data) {
+      const dropzone = document.getElementById('workspaceDropzone');
+      const empty = dropzone.querySelector('.empty-prompt');
+      if (empty) empty.style.display = 'none';
+
+      const clone = document.createElement('div');
+      clone.className = `scratch-block block-${data.type}`;
+      clone.dataset.action = data.action || '';
+      clone.dataset.count = data.count || '';
+      clone.innerHTML = `<span>🧩</span> <span>${data.text}</span> <span style="margin-left:auto; opacity:0.6; cursor:pointer;" onclick="this.parentElement.remove()">❌</span>`;
+      dropzone.appendChild(clone);
+    }
+
+    function allowDrop(e) { e.preventDefault(); }
+    function handleDrop(e) {
+      e.preventDefault();
+      try {
+        const raw = e.dataTransfer.getData('text/plain');
+        if (raw) {
+          const data = JSON.parse(raw);
+          cloneBlockToWorkspace(data);
+          sfxSnap();
+        }
+      } catch(err) {}
+    }
+
+    function clearWorkspace() {
+      const dz = document.getElementById('workspaceDropzone');
+      dz.innerHTML = '<div class="empty-prompt">Kéo thả hoặc nhấp chọn khối lệnh từ cột trái vào đây...</div>';
+    }
+
+    // --- BỘ THỰC THI (CODE RUNNER) ---
+    async function runCode() {
+      if (isRunning) return;
+      initAudio();
+      isRunning = true;
+      const blocks = Array.from(document.querySelectorAll('#workspaceDropzone .scratch-block'));
+
+      if (blocks.length === 0) {
+        showSpeech('Em hãy ghép ít nhất 1 khối lệnh vào vùng làm việc!');
+        isRunning = false;
+        return;
+      }
+
+      for (let blk of blocks) {
+        if (!isRunning) break;
+        blk.classList.add('highlight');
+        sfxSnap();
+        if (slowMo) await sleep(600);
+        else await sleep(250);
+
+        const act = blk.dataset.action;
+
+        // Ải 1: Mê cung
+        if (act === 'maze_solve' || act === 'maze_right' || act === 'maze_up') {
+          for (let i = 0; i < 6; i++) {
+            mouseChar.x += 45;
+            mouseChar.y += 35;
+            drawScene();
+            await sleep(150);
+          }
+          sfxCorrect();
+          launchConfetti();
+          triggerWin('Chiến Thắng Mê Cung!', 'Chú chuột đã tới được Lối ra và ăn pho mát thơm ngon!');
+        }
+        // Ải 2: Tuần tự
+        else if (act === 'step_move') {
+          cat.x += 100; drawScene();
+        } else if (act === 'step_hello') {
+          showSpeech('Xin chào!'); await sleep(1500); hideSpeech();
+        } else if (act === 'step_meow') {
+          sfxMeow(); await sleep(400);
+        } else if (act === 'step_glad') {
+          showSpeech('Rất vui được gặp các bạn.');
+          await sleep(1500); hideSpeech();
+          sfxCorrect(); launchConfetti();
+          triggerWin('Đúng Chuẩn Tuần Tự!', 'Chương trình đã chạy lần lượt 4 bước theo đúng SGK Bài 10!');
+        }
+        // Ải 3: Lặp vỗ cánh
+        else if (act === 'loop_flap') {
+          for (let i = 0; i < 5; i++) {
+            parrot.costume = (parrot.costume === 0 ? 1 : 0);
+            parrot.x += 20;
+            drawScene();
+            playTone(600, 'sine', 0.08);
+            await sleep(250);
+          }
+          sfxCorrect(); launchConfetti();
+          triggerWin('Vỗ Cánh 5 Lần!', 'Khối [lặp lại 5] đã giúp Vẹt bay chuyển động hoạt hình sống động!');
+        }
+        // Ải 4: Lặp liên tục & bật lại
+        else if (act === 'set_rot') {
+          // Đặt kiểu xoay trái - phải
+        } else if (act === 'loop_bounce') {
+          for (let i = 0; i < 12; i++) {
+            parrot.x += 35 * parrot.dir;
+            parrot.costume = (parrot.costume === 0 ? 1 : 0);
+            if (parrot.x > 180) { parrot.dir = -1; playTone(300, 'sine', 0.1); }
+            if (parrot.x < -180) { parrot.dir = 1; playTone(300, 'sine', 0.1); }
+            drawScene();
+            await sleep(150);
+          }
+          sfxCorrect(); launchConfetti();
+          triggerWin('Bay Tuần Hoàn!', 'Vẹt đã bật lại khi chạm cạnh và không hề bị lộn ngược!');
+        }
+        // Ải 5: Rẽ nhánh dạng đủ
+        else if (act === 'branch_color') {
+          showSpeech('Đang kiểm tra rẽ nhánh...');
+          for (let i = 0; i < 6; i++) {
+            cat.colorEffect = (i % 2 === 0 ? 3 : 0);
+            drawScene();
+            await sleep(300);
+          }
+          hideSpeech();
+          sfxCorrect(); launchConfetti();
+          triggerWin('Rẽ Nhánh Dạng Đủ!', 'Chạm chuột đổi màu, hết chạm chuột bỏ hiệu ứng đồ họa!');
+        }
+        // Ải 6: Biến Trả lời
+        else if (act === 'ask_name' || act === 'say_name') {
+          const userName = prompt('Nhân vật hỏi: Tên của bạn là gì?', 'An');
+          if (userName) {
+            showSpeech(`Xin chào bạn ${userName}!`);
+            sfxCorrect(); launchConfetti();
+            await sleep(1500); hideSpeech();
+            triggerWin('Biến Trả Lời Thành Công!', `Đã kết hợp câu chào theo tên "${userName}" nhập từ bàn phím!`);
+          }
+        }
+        // Ải 7: Biểu thức Chu vi
+        else if (act === 'calc_perimeter') {
+          const a = 6, b = 4;
+          const cv = (a + b) * 2;
+          showSpeech(`Chiều dài a=${a}, rộng b=${b}\nChu vi = (${a} + ${b}) * 2 = ${cv}`);
+          sfxCorrect(); launchConfetti();
+          await sleep(2000); hideSpeech();
+          triggerWin('Biểu Thức Đúng!', `Chu vi hình chữ nhật bằng ${cv}. Biểu thức lồng nhau tính từ trong ra ngoài!`);
+        }
+        // Ải 8: Mèo bắt bóng
+        else if (act === 'start_cat_ball') {
+          startCatBallGame();
+        }
+        // Ải 9: Chia lấy dư
+        else if (act === 'ask_modulo') {
+          const numA = 8, numB = 4;
+          const du = numA % numB;
+          showSpeech(`${numA} chia lấy dư cho ${numB} = ${du} (Số dư = 0 nên ${numA} chia hết cho ${numB})!`);
+          sfxCorrect(); launchConfetti();
+          await sleep(2000); hideSpeech();
+          triggerWin('Toán Số Dư Scratch!', 'Khối [chia lấy dư] giúp kiểm tra tính chia hết xuất sắc!');
+        }
+        // Ải 10: Survival
+        else if (act === 'start_survival') {
+          startSurvivalGame();
+        }
+
+        blk.classList.remove('highlight');
+      }
+
+      if (currentLvl !== 8 && currentLvl !== 10) {
+        isRunning = false;
+      }
+    }
+
+    function stopCode() {
+      isRunning = false;
+      if (animId) cancelAnimationFrame(animId);
+      hideSpeech();
+      hideMathBox();
+      document.querySelectorAll('.scratch-block').forEach(b => b.classList.remove('highlight'));
+    }
+
+    function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+    function showSpeech(txt) {
+      const b = document.getElementById('speechBubble');
+      const cPos = scratchToCanvas(cat.x, cat.y);
+      b.innerText = txt;
+      b.style.left = (cPos.x + 15) + 'px';
+      b.style.top = (cPos.y - 30) + 'px';
+      b.style.display = 'block';
+    }
+    function hideSpeech() { document.getElementById('speechBubble').style.display = 'none'; }
+    function hideMathBox() { document.getElementById('mathInputBox').style.display = 'none'; }
+
+    // --- GAME MÈO BẮT BÓNG (ẢI 8) ---
+    function startCatBallGame() {
+      score = 0;
+      ball = { x: 80, y: 40, size: 30 };
+      cat = { x: -100, y: 0, size: 38, colorEffect: 0 };
+
+      canvas.onmousemove = (e) => {
+        if (!isRunning || currentLvl !== 8) return;
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left - canvas.width / 2;
+        const my = canvas.height / 2 - (e.clientY - rect.top);
+        cat.x = mx;
+        cat.y = my;
+      };
+
+      function loop() {
+        if (!isRunning) return;
+        // Bóng lướt
+        ball.x += (Math.random() - 0.5) * 8;
+        ball.y += (Math.random() - 0.5) * 8;
+        if (ball.x > 180) ball.x = 180;
+        if (ball.x < -180) ball.x = -180;
+        if (ball.y > 130) ball.y = 130;
+        if (ball.y < -120) ball.y = -120;
+
+        // Va chạm mèo và bóng
+        const dist = Math.hypot(cat.x - ball.x, cat.y - ball.y);
+        if (dist < 34) {
+          sfxMeow();
+          score++;
+          ball.x = (Math.random() - 0.5) * 300;
+          ball.y = (Math.random() - 0.5) * 200;
+        }
+
+        drawScene();
+
+        if (score >= 5) {
+          stopCode();
+          sfxCorrect();
+          launchConfetti();
+          triggerWin('Vô Địch Mèo Bắt Bóng!', 'Bạn đã đạt 5 Điểm xuất sắc theo đúng kịch bản Bài 16 SGK!');
+          return;
+        }
+        animId = requestAnimationFrame(loop);
+      }
+      animId = requestAnimationFrame(loop);
+    }
+
+    // --- GAME SINH TỒN (ẢI 10) ---
+    function startSurvivalGame() {
+      score = 0;
+      cat = { x: -150, y: 0, size: 38, colorEffect: 0 };
+      star = { x: 50, y: 50, size: 26 };
+      rock = { x: 50, y: 150, size: 30, speed: 3.5 };
+
+      function loop() {
+        if (!isRunning) return;
+        rock.y -= rock.speed;
+        if (rock.y < -150) {
+          rock.y = 150;
+          rock.x = cat.x + (Math.random() - 0.5) * 100;
+        }
+
+        // Bắt sao
+        const distStar = Math.hypot(cat.x - star.x, cat.y - star.y);
+        if (distStar < 32) {
+          playTone(800, 'triangle', 0.15);
+          score++;
+          star.x = (Math.random() - 0.5) * 300;
+          star.y = (Math.random() - 0.5) * 200;
+        }
+
+        // Đụng đá
+        const distRock = Math.hypot(cat.x - rock.x, cat.y - rock.y);
+        if (distRock < 30) {
+          stopCode();
+          sfxWrong();
+          alert('Mèo đã chạm trúng thiên thạch! Hãy thử lại ải 10 nhé!');
+          return;
+        }
+
+        drawScene();
+
+        if (score >= 5) {
+          stopCode();
+          sfxCorrect();
+          launchConfetti();
+          triggerWin('Đại Cao Thủ Scratch!', 'Chúc mừng em đã phá đảo toàn bộ 10 ải Lập trình Tin học 5!');
+          return;
+        }
+        animId = requestAnimationFrame(loop);
+      }
+      animId = requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (!isRunning) return;
+      if (currentLvl === 10) {
+        if (e.key === 'ArrowUp') cat.y = Math.min(130, cat.y + 20);
+        else if (e.key === 'ArrowDown') cat.y = Math.max(-120, cat.y - 20);
+        else if (e.key === 'ArrowLeft') cat.x = Math.max(-190, cat.x - 20);
+        else if (e.key === 'ArrowRight') cat.x = Math.min(190, cat.x + 20);
+        drawScene();
+      }
+    });
+
+    function triggerWin(title, desc) {
+      document.getElementById('modalTitle').innerText = title;
+      document.getElementById('modalDesc').innerText = desc;
+      document.getElementById('finishModal').style.display = 'flex';
+      completedLevels.add(currentLvl);
+      document.getElementById('completedBadge').innerText = `${completedLevels.size}/10 Đạt`;
+      const currBtn = document.querySelector(`.level-grid .lvl-btn:nth-child(${currentLvl})`);
+      if (currBtn) currBtn.classList.add('completed');
+    }
+
+    function nextLevelOrClose() {
+      document.getElementById('finishModal').style.display = 'none';
+      if (currentLvl < 10) loadMission(currentLvl + 1);
+    }
+
+    // --- TAB 2: ĐẤU TRƯỜNG TRẮC NGHIỆM ĐỈNH CAO (30 CÂU TOÀN DIỆN KNTT) ---
+    const FULL_QUIZ_BANK = [
+      // Chủ đề 1: Máy tính và em
+      {
+        topic: 'CHỦ ĐỀ 1: MÁY TÍNH VÀ EM',
+        q: '1. Phần mềm nào sau đây giúp học sinh luyện gõ bàn phím nhanh và đúng cách?',
+        opts: ['Kids Games Learning Science', 'RapidTyping hoặc phần mềm luyện gõ', 'Google Translate', 'Scratch'],
+        correct: 1,
+        exp: 'SGK trang 5 nêu rõ: phần mềm luyện gõ bàn phím giúp em gõ phím nhanh và đúng cách.'
+      },
+      {
+        topic: 'CHỦ ĐỀ 1: MÁY TÍNH VÀ EM',
+        q: '2. Trong trò chơi Mê cung (Bài 1), học sinh sử dụng các ngón tay nào của bàn tay phải để nhấn các phím mũi tên?',
+        opts: ['Ngón cái, ngón trỏ và ngón giữa', 'Ngón trỏ, ngón giữa và ngón áp út', 'Ngón út và ngón áp út', 'Chỉ dùng một ngón tay trỏ'],
+        correct: 1,
+        exp: 'Lưu ý SGK trang 7: Em sử dụng ngón trỏ, ngón giữa và ngón áp út của bàn tay phải để nhấn các phím mũi tên.'
+      },
+      // Chủ đề 2: Mạng máy tính & Internet
+      {
+        topic: 'CHỦ ĐỀ 2: MẠNG MÁY TÍNH VÀ INTERNET',
+        q: '3. Khi truy cập vào một website, trang nào sẽ xuất hiện đầu tiên?',
+        opts: ['Trang chủ (homepage)', 'Trang kết quả tìm kiếm', 'Trang liên hệ', 'Trang cá nhân'],
+        correct: 0,
+        exp: 'Hộp kiến thức SGK trang 9: Khi truy cập website, trang chủ (homepage) sẽ xuất hiện đầu tiên.'
+      },
+      {
+        topic: 'CHỦ ĐỀ 2: MẠNG MÁY TÍNH VÀ INTERNET',
+        q: '4. Khi sử dụng thiết bị nhớ USB, trước khi rút USB ra khỏi máy tính em cần làm gì để an toàn?',
+        opts: ['Rút thẳng dứt khoát ra ngay', 'Chọn lệnh Eject / Safe To Remove Hardware', 'Tắt màn hình máy tính', 'Xóa hết các tệp trên USB'],
+        correct: 1,
+        exp: 'SGK trang 13: Cần ngắt USB khỏi máy tính bằng lệnh Eject an toàn trước khi rút ra để tránh hỏng thiết bị và tệp.'
+      },
+      // Chủ đề 3: Tổ chức lưu trữ, tìm kiếm
+      {
+        topic: 'CHỦ ĐỀ 3: TỔ CHỨC LƯU TRỮ VÀ TÌM KIẾM',
+        q: '5. Trong câu chuyện chuẩn bị kì nghỉ hè (Bài 3), tại sao chuyến đi của Khoa và Minh không thành công như mong đợi?',
+        opts: ['Do các bạn quên không mang tiền', 'Do không tìm hiểu thông tin thời tiết địa điểm đến trước chuyến đi', 'Do các bạn bị lỡ chuyến bay', 'Do máy tính bị hỏng'],
+        correct: 1,
+        exp: 'SGK trang 15: Cả Khoa và Minh đều không tìm hiểu thông tin thời tiết (Đà Lạt lạnh về đêm, Úc là mùa đông), dẫn tới mang sai đồ.'
+      },
+      {
+        topic: 'CHỦ ĐỀ 3: TỔ CHỨC LƯU TRỮ VÀ TÌM KIẾM',
+        q: '6. Cây thư mục hợp lí trong máy tính cần thỏa mãn tiêu chí nào?',
+        opts: ['Tất cả tệp để chung vào một thư mục duy nhất', 'Đặt tên rõ ràng, phân loại tệp theo tiêu chí (thời gian, loại tệp, đối tượng...)', 'Không bao giờ được đặt tên có nghĩa', 'Đặt tên thật dài'],
+        correct: 1,
+        exp: 'SGK trang 20: Tên rõ ràng gợi nhớ nội dung, phân loại theo loại tệp, thời gian hoặc người sở hữu giúp tìm kiếm dễ dàng.'
+      },
+      // Chủ đề 4: Đạo đức & Bản quyền
+      {
+        topic: 'CHỦ ĐỀ 4: ĐẠO ĐỨC & PHÁP LUẬT SỐ',
+        q: '7. Bản quyền nội dung thông tin được hiểu là gì?',
+        opts: ['Quyền tự do sao chép bài của người khác', 'Quyền của tác giả cho phép hoặc không cho phép người khác sử dụng nội dung thông tin', 'Quyền xóa tệp trên máy tính trường', 'Quyền bán máy tính'],
+        correct: 1,
+        exp: 'Hộp kiến thức SGK trang 25: Bản quyền nội dung thông tin là quyền của tác giả cho phép hoặc không cho phép người khác sử dụng.'
+      },
+      {
+        topic: 'CHỦ ĐỀ 4: ĐẠO ĐỨC & PHÁP LUẬT SỐ',
+        q: '8. Khi sử dụng một bài thơ không rõ tên tác giả để làm báo tường, em nên ghi nguồn như thế nào?',
+        opts: ['Ghi tên chính mình', 'Ghi nguồn là "Sưu tầm"', 'Không cần ghi gì cả', 'Ghi tên bạn thân của mình'],
+        correct: 1,
+        exp: 'SGK trang 26: Ghi rõ tên tác giả hoặc ghi nguồn là "sưu tầm" trong trường hợp không rõ tên tác giả.'
+      },
+      // Chủ đề 5: Ứng dụng tin học
+      {
+        topic: 'CHỦ ĐỀ 5: ỨNG DỤNG TIN HỌC (WORD & PAINT)',
+        q: '9. Trong phần mềm soạn thảo văn bản, tổ hợp phím nào dùng để sao chép (Copy) đoạn văn bản đã chọn?',
+        opts: ['Ctrl + V', 'Ctrl + C', 'Ctrl + X', 'Ctrl + Z'],
+        correct: 1,
+        exp: 'SGK trang 12, 34: Nhấn giữ Ctrl và gõ phím C để sao chép, Ctrl + V để dán.'
+      },
+      {
+        topic: 'CHỦ ĐỀ 5: ỨNG DỤNG TIN HỌC (WORD & PAINT)',
+        q: '10. Trong phần mềm đồ họa Paint, ô Màu 1 (Color 1) và Màu 2 (Color 2) có chức năng gì?',
+        opts: ['Màu 1 dùng cho nét vẽ/viền, Màu 2 dùng cho tẩy/màu nền', 'Màu 1 chỉ dùng để viết chữ, Màu 2 không có tác dụng', 'Cả 2 màu giống hệt nhau', 'Màu 1 là màu trắng, Màu 2 là màu đen cố định'],
+        correct: 0,
+        exp: 'SGK trang 39: Màu 1 dùng cho bút chì, cọ vẽ, viền; Màu 2 dùng cho công cụ tẩy và màu nền.'
+      },
+      // Chủ đề 6: Cấu trúc tuần tự (Bài 10)
+      {
+        topic: 'CHỦ ĐỀ 6: CẤU TRÚC TUẦN TỰ (BÀI 10)',
+        q: '11. Đặc điểm cốt lõi của cấu trúc tuần tự trong chương trình Scratch là gì?',
+        opts: ['Các lệnh thực hiện nhảy cóc ngẫu nhiên', 'Các lệnh hoặc khối lệnh được thực hiện lần lượt theo thứ tự từ trên xuống dưới', 'Các lệnh tự động lặp vô hạn', 'Các lệnh chỉ chạy khi có chuột nhấp vào'],
+        correct: 1,
+        exp: 'Hộp kiến thức SGK trang 53: Trong chương trình có cấu trúc tuần tự, các lệnh hoặc khối lệnh được thực hiện lần lượt theo thứ tự.'
+      },
+      {
+        topic: 'CHỦ ĐỀ 6: CẤU TRÚC TUẦN TỰ (BÀI 10)',
+        q: '12. Lệnh nào trong Scratch giúp thay đổi động tác nhân vật để tạo hiệu ứng hoạt hình chuyển động?',
+        opts: ['di chuyển 10 bước', 'trang phục kế tiếp', 'đặt kích thước thành 100%', 'phát âm thanh Meow'],
+        correct: 1,
+        exp: 'SGK trang 55: Sử dụng lệnh [trang phục kế tiếp] để thay đổi động tác của nhân vật, tạo hiệu ứng hoạt hình.'
+      },
+      // Cấu trúc lặp (Bài 11 & 12)
+      {
+        topic: 'CHỦ ĐỀ 6: CẤU TRÚC LẶP (BÀI 11 & 12)',
+        q: '13. Trong Scratch có mấy loại lệnh điều khiển cấu trúc lặp?',
+        opts: ['1 loại duy nhất', '2 loại (lặp 10 lần và lặp 20 lần)', '3 loại: lặp biết trước số lần, lặp liên tục, lặp có điều kiện', '4 loại'],
+        correct: 2,
+        exp: 'SGK trang 57, 58: Scratch có 3 lệnh lặp: [lặp lại ... lần], [liên tục], [lặp lại cho đến khi ...].'
+      },
+      {
+        topic: 'CHỦ ĐỀ 6: CẤU TRÚC LẶP (BÀI 11 & 12)',
+        q: '14. Khi lập trình nhân vật Vẹt bay qua lại chạm cạnh sân khấu, lệnh nào giúp vẹt không bị lộn ngược đầu?',
+        opts: ['bật lại nếu chạm cạnh', 'đặt kiểu xoay [trái - phải]', 'hướng về phía 90', 'ẩn'],
+        correct: 1,
+        exp: 'SGK trang 60: Bổ sung lệnh [đặt kiểu xoay trái - phải] để vẹt không bị lộn ngược khi chạm cạnh bật lại.'
+      },
+      // Cấu trúc rẽ nhánh (Bài 13)
+      {
+        topic: 'CHỦ ĐỀ 6: CẤU TRÚC RẼ NHÁNH (BÀI 13)',
+        q: '15. Cấu trúc rẽ nhánh dạng đủ trong Scratch được thể hiện bằng khối lệnh nào?',
+        opts: ['lặp lại cho đến khi <>', 'nếu <> thì ... nếu không thì ...', 'nếu <> thì ...', 'liên tục'],
+        correct: 1,
+        exp: 'SGK trang 63, 64: Cấu trúc rẽ nhánh dạng đủ: nếu <điều kiện> thì <việc 1> nếu không thì <việc 2>.'
+      },
+      {
+        topic: 'CHỦ ĐỀ 6: CẤU TRÚC RẼ NHÁNH (BÀI 13)',
+        q: '16. Khi lập trình Mèo đổi màu, điều kiện để Mèo đổi màu khi rê chuột vào nhân vật là gì?',
+        opts: ['chuột được nhấn ?', 'đang chạm con trỏ chuột ?', 'phím cách được bấm ?', 'tọa độ x > 0'],
+        correct: 1,
+        exp: 'SGK trang 64, 65: Khối cảm biến [đang chạm con trỏ chuột ?] thỏa mãn khi con trỏ chuột chạm vào nhân vật.'
+      },
+      // Sử dụng biến (Bài 14)
+      {
+        topic: 'CHỦ ĐỀ 6: SỬ DỤNG BIẾN (BÀI 14)',
+        q: '17. Khái niệm "Biến" trong chương trình Scratch được hiểu chính xác là gì?',
+        opts: ['Một hình ảnh trang trí trên sân khấu', 'Vùng lưu trữ dữ liệu trong máy tính được đặt tên, cho phép chương trình xử lí dữ liệu thông qua tên', 'Tên của nhân vật', 'Nút cờ xanh'],
+        correct: 1,
+        exp: 'Thuật ngữ SGK trang 83: Biến là vùng lưu trữ dữ liệu trong máy tính được đặt tên, cho phép chương trình xử lí dữ liệu đó thông qua tên.'
+      },
+      {
+        topic: 'CHỦ ĐỀ 6: SỬ DỤNG BIẾN (BÀI 14)',
+        q: '18. Thông tin người dùng nhập vào từ bàn phím sau lệnh [hỏi ... và đợi] được lưu tự động vào biến nào?',
+        opts: ['Biến Điểm', 'Biến trả lời (thuộc nhóm Cảm biến)', 'Biến Thời gian', 'Biến Tên'],
+        correct: 1,
+        exp: 'Hộp kiến thức SGK trang 68: Thông tin nhập vào từ bàn phím được lưu trong biến có sẵn [trả lời].'
+      },
+      {
+        topic: 'CHỦ ĐỀ 6: SỬ DỤNG BIẾN (BÀI 14)',
+        q: '19. Sau khi thực hiện 2 lệnh: [đặt a thành 4] rồi [thay đổi a một lượng 2], giá trị của biến a là bao nhiêu?',
+        opts: ['2', '4', '6', '8'],
+        correct: 2,
+        exp: 'SGK trang 70 (Hình 94): a đang là 4, thay đổi thêm 2 lượng thì a = 4 + 2 = 6.'
+      },
+      // Sử dụng biểu thức (Bài 15)
+      {
+        topic: 'CHỦ ĐỀ 6: BIỂU THỨC TRONG CHƯƠNG TRÌNH (BÀI 15)',
+        q: '20. Biểu thức tính chu vi hình chữ nhật có 2 cạnh a và b trong Scratch được ghép như thế nào?',
+        opts: ['a + b * 2', 'Khối nhân (2) với Khối cộng (a + b)', 'a * b', 'a + b'],
+        correct: 1,
+        exp: 'SGK trang 75, 76: Khối bên trong (a + b) thực hiện trước, lồng vào khối nhân 2 thực hiện sau: ((a + b) * 2).'
+      },
+      {
+        topic: 'CHỦ ĐỀ 6: BIỂU THỨC TRONG CHƯƠNG TRÌNH (BÀI 15)',
+        q: '21. Trong Scratch, thứ tự thực hiện của các phép toán lồng nhau không có dấu ngoặc được quy định thế nào?',
+        opts: ['Từ trái sang phải', 'Từ ngoài vào trong', 'Từ trong ra ngoài', 'Thực hiện ngẫu nhiên'],
+        correct: 2,
+        exp: 'SGK trang 74: Với biểu thức có nhiều phép toán, khi chạy chương trình, các phép toán được thực hiện theo thứ tự từ trong ra ngoài.'
+      },
+      {
+        topic: 'CHỦ ĐỀ 6: BIỂU THỨC TRONG CHƯƠNG TRÌNH (BÀI 15)',
+        q: '22. Giá trị của biểu thức [15 chia lấy dư 4] trong Scratch trả về kết quả là bao nhiêu?',
+        opts: ['3', '3.75', '4', '0'],
+        correct: 0,
+        exp: 'Bảng SGK trang 74: 15 chia cho 4 được 3 dư 3, nên kết quả chia lấy dư là 3.'
+      },
+      // Từ kịch bản đến chương trình (Bài 16)
+      {
+        topic: 'CHỦ ĐỀ 6: TỪ KỊCH BẢN ĐẾN CHƯƠNG TRÌNH (BÀI 16)',
+        q: '23. Kịch bản chương trình nên được viết để trả lời ba câu hỏi cốt lõi nào?',
+        opts: ['Giá máy tính? Ai mua? Khi nào hỏng?', 'Chương trình có nhân vật nào? Bối cảnh sân khấu nào? Hành động của nhân vật là gì?', 'Tệp lưu ở đâu? Tên tệp là gì? Dung lượng bao nhiêu?', 'Có âm thanh không? Màu gì?'],
+        correct: 1,
+        exp: 'SGK trang 78: Kịch bản chương trình trả lời: 1. Có nhân vật nào? 2. Sân khấu nào? 3. Hành động của nhân vật là gì?'
+      },
+      {
+        topic: 'CHỦ ĐỀ 6: TỪ KỊCH BẢN ĐẾN CHƯƠNG TRÌNH (BÀI 16)',
+        q: '24. Trong trò chơi "Mèo bắt bóng" (Bài 16), nhân vật Mèo được điều khiển di chuyển như thế nào?',
+        opts: ['Bằng 4 phím mũi tên', 'Tự động bay ngẫu nhiên', 'Đi tới con trỏ chuột liên tục', 'Đứng yên một chỗ'],
+        correct: 2,
+        exp: 'SGK trang 78, 80: Mèo di chuyển liên tục theo con trỏ chuột bằng lệnh [đi tới con trỏ chuột].'
+      },
+      {
+        topic: 'CHỦ ĐỀ 6: TỪ KỊCH BẢN ĐẾN CHƯƠNG TRÌNH (BÀI 16)',
+        q: '25. Tại sao sau khi tạo xong chương trình máy tính, bắt buộc em cần phải chạy thử (test)?',
+        opts: ['Để máy tính không bị nóng', 'Để quan sát kết quả, so sánh với kịch bản và phát hiện lỗi để chỉnh sửa kịp thời', 'Để xóa chương trình đi làm lại', 'Để máy tính tự động cho điểm'],
+        correct: 1,
+        exp: 'Hộp kiến thức SGK trang 81: Sau khi tạo chương trình, cần chạy thử, quan sát kết quả và chỉnh sửa để chương trình thực hiện đúng yêu cầu.'
+      },
+      {
+        topic: 'CHỦ ĐỀ 6: TỔNG HỢP KIẾN THỨC LẬP TRÌNH',
+        q: '26. Khi bắt đầu mỗi lượt chơi mới trong trò chơi Mèo bắt bóng, lệnh nào cần đặt ở đầu chương trình?',
+        opts: ['thay đổi Điểm một lượng 1', 'đặt Điểm thành 0', 'dừng lại tất cả', 'ẩn biến Điểm'],
+        correct: 1,
+        exp: 'SGK trang 80, 82: Cần có lệnh [đặt Điểm thành 0] ngay sau cờ xanh để điểm số được làm mới về 0.'
+      },
+      {
+        topic: 'CHỦ ĐỀ 6: TỔNG HỢP KIẾN THỨC LẬP TRÌNH',
+        q: '27. Khối lệnh [lướt trong 1 giây tới vị trí ngẫu nhiên] trong nhóm lệnh nào?',
+        opts: ['Chuyển động (Motion)', 'Hiển thị (Looks)', 'Cảm biến (Sensing)', 'Điều khiển (Control)'],
+        correct: 0,
+        exp: 'Khối lướt (glide) là lệnh Chuyển động có màu xanh lam.'
+      },
+      {
+        topic: 'CHỦ ĐỀ 6: TỔNG HỢP KIẾN THỨC LẬP TRÌNH',
+        q: '28. Khối lệnh ghép chuỗi [kết hợp [táo] [chuối]] nằm trong nhóm lệnh nào của Scratch?',
+        opts: ['Các biến số', 'Các phép toán (Operators)', 'Âm thanh', 'Sự kiện'],
+        correct: 1,
+        exp: 'Lệnh [kết hợp ...] có màu xanh lá cây thuộc nhóm lệnh Các phép toán.'
+      },
+      {
+        topic: 'CHỦ ĐỀ 6: TỔNG HỢP KIẾN THỨC LẬP TRÌNH',
+        q: '29. Khối lệnh Cảm biến [đang chạm Beachball ?] trả về giá trị gì?',
+        opts: ['Một con số', 'Đúng (True) hoặc Sai (False)', 'Một đoạn chữ', 'Một bài hát'],
+        correct: 1,
+        exp: 'Khối điều kiện hình lục giác trả về giá trị logic: Đúng khi va chạm, Sai khi chưa chạm.'
+      },
+      {
+        topic: 'CHỦ ĐỀ 6: TỔNG HỢP KIẾN THỨC LẬP TRÌNH',
+        q: '30. Trong Scratch, làm cách nào để hiển thị giá trị của một biến số lên trên sân khấu?',
+        opts: ['Gõ chữ lên sân khấu', 'Đánh dấu tích vào ô hộp kiểm trước tên biến', 'Kéo biến thả vào thùng rác', 'Nhấn phím Enter'],
+        correct: 1,
+        exp: 'SGK trang 68, 69: Nháy chuột chọn hộp kiểm ngay trước tên biến để hiển thị giá trị của biến trên sân khấu.'
+      }
+    ];
+
+    let quizMode = 'exam'; // 'exam' (15 câu) hoặc 'practice' (30 câu)
+    let activeQuizList = [];
+    let currentQuizIdx = 0;
+    let quizScore = 0;
+
+    function setQuizMode(mode) {
+      quizMode = mode;
+      document.getElementById('btnModeExam').classList.toggle('active', mode === 'exam');
+      document.getElementById('btnModePractice').classList.toggle('active', mode === 'practice');
+
+      if (mode === 'exam') {
+        // Chọn ngẫu nhiên 15 câu chuẩn thi
+        activeQuizList = [...FULL_QUIZ_BANK].sort(() => 0.5 - Math.random()).slice(0, 15);
+      } else {
+        // Toàn bộ 30 câu
+        activeQuizList = [...FULL_QUIZ_BANK];
+      }
+      currentQuizIdx = 0;
+      quizScore = 0;
+      document.getElementById('quizScore').innerText = '0';
+      renderQuiz();
+    }
+
+    function renderQuiz() {
+      if (activeQuizList.length === 0) setQuizMode('exam');
+      const q = activeQuizList[currentQuizIdx];
+      document.getElementById('quizTotal').innerText = activeQuizList.length;
+      document.getElementById('quizIndex').innerText = currentQuizIdx + 1;
+      document.getElementById('quizTopicTag').innerText = q.topic;
+      document.getElementById('quizQuestion').innerText = q.q;
+
+      const optsBox = document.getElementById('quizOptions');
+      optsBox.innerHTML = '';
+      document.getElementById('quizExplain').style.display = 'none';
+
+      q.opts.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-opt-btn';
+        btn.innerText = `${String.fromCharCode(65 + idx)}. ${opt}`;
+        btn.onclick = () => selectQuizAnswer(idx, q.correct, q.exp);
+        optsBox.appendChild(btn);
+      });
+    }
+
+    function selectQuizAnswer(chosen, correct, exp) {
+      const btns = document.querySelectorAll('.quiz-opt-btn');
+      btns.forEach((b, idx) => {
+        b.disabled = true;
+        if (idx === correct) b.classList.add('correct');
+        else if (idx === chosen) b.classList.add('wrong');
+      });
+
+      const expBox = document.getElementById('quizExplain');
+      expBox.innerText = '💡 Giải thích chuẩn SGK: ' + exp;
+      expBox.style.display = 'block';
+
+      if (chosen === correct) {
+        sfxCorrect();
+        quizScore += (quizMode === 'exam' ? 1 : 10);
+        document.getElementById('quizScore').innerText = quizScore;
+      } else {
+        sfxWrong();
+      }
+    }
+
+    function nextQuizQuestion() {
+      if (currentQuizIdx < activeQuizList.length - 1) {
+        currentQuizIdx++;
+        renderQuiz();
+      } else {
+        sfxCorrect();
+        launchConfetti();
+        alert(`Chúc mừng em đã hoàn thành bài thi với số điểm: ${quizScore} / ${quizMode === 'exam' ? 15 : 300} điểm!`);
+      }
+    }
+    function prevQuizQuestion() {
+      if (currentQuizIdx > 0) {
+        currentQuizIdx--;
+        renderQuiz();
+      }
+    }
+
+    // --- TAB 3: BÁC SĨ SỬA LỖI (5 CA BỆNH KNTT) ---
+    const BUG_DATA = [
+      {
+        title: 'Ca 1: Vẹt chạm mép bị lộn ngược đầu (Bài 12)',
+        scenario: 'Khoa viết chương trình cho vẹt bay liên tục qua lại sân khấu. Nhưng khi vẹt chạm mép sân khấu và bật lại thì chú vẹt bị lộn ngược chân lên trời!',
+        code: `[Khi bấm vào 🚩]\n[liên tục]\n    [di chuyển 10 bước]\n    [trang phục kế tiếp]\n    [đợi 0.2 giây]\n    [bật lại nếu chạm cạnh]`,
+        opts: [
+          'Thêm lệnh [đặt kiểu xoay trái - phải] vào trước vòng lặp',
+          'Đổi lệnh lặp liên tục thành lặp lại 10 lần',
+          'Xóa lệnh bật lại nếu chạm cạnh',
+          'Tăng thời gian đợi lên 5 giây'
+        ],
+        correct: 0,
+        exp: 'Chính xác! Lệnh [đặt kiểu xoay trái - phải] nằm trong nhóm Chuyển động giúp nhân vật chỉ quay mặt trái/phải mà không bị lộn ngược (SGK trang 60).'
+      },
+      {
+        title: 'Ca 2: Quên làm mới điểm số khi chơi lại (Bài 16)',
+        scenario: 'An tạo trò chơi Mèo bắt bóng. Lượt chơi thứ nhất bạn được 8 điểm. Nhưng khi bấm cờ xanh chơi lại lượt thứ hai, điểm không về 0 mà tiếp tục tăng từ 8 lên 9!',
+        code: `[Khi bấm vào 🚩]\n[liên tục]\n    [đi tới con trỏ chuột]\n    [nếu đang chạm Beachball thì]\n        [thay đổi Điểm một lượng 1]`,
+        opts: [
+          'Thêm lệnh [đặt Điểm thành 0] ngay sau cờ xanh',
+          'Xóa biến Điểm đi tạo lại',
+          'Đổi thành [thay đổi Điểm một lượng -1]',
+          'Thêm lệnh đợi 10 giây'
+        ],
+        correct: 0,
+        exp: 'Chính xác! Cần khởi tạo [đặt Điểm thành 0] ở đầu chương trình để mỗi lần bấm cờ xanh điểm số bắt đầu từ 0 (SGK trang 80).'
+      },
+      {
+        title: 'Ca 3: Mèo đổi màu nhưng không chịu trở về màu cũ (Bài 13)',
+        scenario: 'Minh muốn: khi rê chuột vào mèo thì mèo đổi màu, khi chuột rời đi thì mèo trở về màu vàng ban đầu. Nhưng Minh chỉ dùng khối rẽ nhánh dạng thiếu nên mèo bị đổi màu mãi mãi!',
+        code: `[Khi bấm vào 🚩]\n[liên tục]\n    [nếu đang chạm con trỏ chuột thì]\n        [thay đổi hiệu ứng màu một lượng 25]`,
+        opts: [
+          'Đổi sang cấu trúc rẽ nhánh dạng đủ [nếu... thì... nếu không thì...] với nhánh dưới là [bỏ các hiệu ứng đồ họa]',
+          'Xóa khối nếu... thì...',
+          'Thêm lệnh phát âm thanh Meow',
+          'Đổi màu sân khấu thành màu đen'
+        ],
+        correct: 0,
+        exp: 'Chuẩn xác! Cần dùng cấu trúc rẽ nhánh dạng đủ: nếu chạm chuột thì đổi màu, nếu không thì bỏ các hiệu ứng đồ họa để mèo về màu ban đầu (SGK trang 64).'
+      },
+      {
+        title: 'Ca 4: Sai thứ tự biểu thức tính chu vi (Bài 15)',
+        scenario: 'Học sinh ghép biểu thức tính chu vi hình chữ nhật nhưng kết quả luôn bị sai do máy tính nhân trước cộng sau: a + b * 2.',
+        code: `[nói kết hợp [Chu vi là ] + [ a + b * 2 ]]`,
+        opts: [
+          'Lồng khối cộng (a + b) vào trong khối nhân: ((a + b) * 2)',
+          'Đổi thành a * b',
+          'Đổi thành a + b + 2',
+          'Không thể sửa được trong Scratch'
+        ],
+        correct: 0,
+        exp: 'Chính xác! Trong Scratch các biểu thức lồng nhau tính từ trong ra ngoài. Cần đặt (a + b) ở khối trong rồi nhân 2 ở khối ngoài (SGK trang 74).'
+      },
+      {
+        title: 'Ca 5: Lỗi chia cho số 0 trong máy tính (Bài 15)',
+        scenario: 'Chương trình tạo ngẫu nhiên 2 số a và b để tính phép chia a / b, nhưng đôi khi máy báo lỗi hoặc kết quả Infinity vì b ngẫu nhiên trúng số 0!',
+        code: `[đặt a thành lấy ngẫu nhiên từ 1 đến 10]\n[đặt b thành lấy ngẫu nhiên từ 0 đến 10]\n[nói [a / b]]`,
+        opts: [
+          'Sửa phạm vi lấy ngẫu nhiên của b từ 1 đến 10 (b khác 0)',
+          'Đặt a thành 0',
+          'Bỏ phép chia đi',
+          'Tắt máy tính'
+        ],
+        correct: 0,
+        exp: 'Xuất sắc! Trong toán học và máy tính, phép chia cho 0 là không hợp lệ, vì vậy số chia b bắt buộc phải khác 0 (lấy từ 1 đến 10).'
+      }
+    ];
+
+    let currentBugIdx = 0;
+
+    function renderBug() {
+      const b = BUG_DATA[currentBugIdx];
+      document.getElementById('bugIndex').innerText = currentBugIdx + 1;
+      document.getElementById('bugTitle').innerText = b.title;
+      document.getElementById('bugScenario').innerHTML = `<strong>Tình huống:</strong> ${b.scenario}`;
+      document.getElementById('bugCode').innerText = b.code;
+
+      const optsBox = document.getElementById('debugOptions');
+      optsBox.innerHTML = '';
+      document.getElementById('debugExplain').style.display = 'none';
+
+      b.opts.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'debug-opt-btn';
+        btn.innerText = `Phương án ${idx + 1}: ${opt}`;
+        btn.onclick = () => selectBugAnswer(idx, b.correct, b.exp);
+        optsBox.appendChild(btn);
+      });
+    }
+
+    function selectBugAnswer(chosen, correct, exp) {
+      const btns = document.querySelectorAll('.debug-opt-btn');
+      btns.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === correct) btn.classList.add('correct');
+        else if (idx === chosen) btn.classList.add('wrong');
+      });
+
+      const expBox = document.getElementById('debugExplain');
+      expBox.innerText = exp;
+      expBox.style.display = 'block';
+
+      if (chosen === correct) {
+        sfxCorrect();
+        launchConfetti();
+      } else {
+        sfxWrong();
+      }
+    }
+
+    function nextBug() {
+      currentBugIdx = (currentBugIdx + 1) % BUG_DATA.length;
+      renderBug();
+    }
+
+    // --- TAB 4: XƯỞNG BÚT VẼ HÌNH HỌC TOÁN 5 ---
+    const creativeCanvas = document.getElementById('creativeCanvas');
+    const cCtx = creativeCanvas.getContext('2d');
+    let pen = { x: 221, y: 165, angle: 0 };
+
+    function initCreative() {
+      clearCreativeTrail();
+      const tray = document.getElementById('creativeTray');
+      tray.innerHTML = '';
+      const blocks = [
+        { type: 'motion', text: 'di chuyển 70 bước', action: 'pen_move', val: 70 },
+        { type: 'motion', text: 'quay phải 90 độ (Hình vuông)', action: 'pen_turn', val: 90 },
+        { type: 'motion', text: 'quay phải 120 độ (Tam giác đều)', action: 'pen_turn', val: 120 },
+        { type: 'motion', text: 'quay phải 144 độ (Ngôi sao)', action: 'pen_turn', val: 144 },
+        { type: 'looks', text: 'đổi màu nét vẽ ngẫu nhiên', action: 'pen_color' }
+      ];
+      blocks.forEach(b => {
+        const el = createBlockElement(b);
+        tray.appendChild(el);
+      });
+    }
+
+    function clearCreativeTrail() {
+      cCtx.fillStyle = '#FFFFFF';
+      cCtx.fillRect(0, 0, creativeCanvas.width, creativeCanvas.height);
+      pen = { x: 221, y: 165, angle: 0 };
+    }
+
+    function handleDropCreative(e) {
+      e.preventDefault();
+      try {
+        const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+        const dz = document.getElementById('creativeDropzone');
+        const empty = dz.querySelector('.empty-prompt');
+        if (empty) empty.style.display = 'none';
+
+        const clone = document.createElement('div');
+        clone.className = `scratch-block block-${data.type}`;
+        clone.dataset.action = data.action || '';
+        clone.dataset.val = data.val || '';
+        clone.innerHTML = `<span>🎨</span> <span>${data.text}</span> <span style="margin-left:auto; opacity:0.6; cursor:pointer;" onclick="this.parentElement.remove()">❌</span>`;
+        dz.appendChild(clone);
+        sfxSnap();
+      } catch(err) {}
+    }
+
+    function clearCreativeWorkspace() {
+      document.getElementById('creativeDropzone').innerHTML = '<div class="empty-prompt">Kéo thả khối vẽ vào đây...</div>';
+    }
+
+    async function runCreativeCode() {
+      const blocks = Array.from(document.querySelectorAll('#creativeDropzone .scratch-block'));
+      cCtx.strokeStyle = '#4C97FF';
+      cCtx.lineWidth = 3;
+
+      for (let b of blocks) {
+        b.classList.add('highlight');
+        sfxSnap();
+        await sleep(250);
+        const act = b.dataset.action;
+        const val = parseFloat(b.dataset.val) || 0;
+
+        if (act === 'pen_turn') {
+          pen.angle += val * Math.PI / 180;
+        } else if (act === 'pen_move') {
+          const nextX = pen.x + Math.cos(pen.angle) * val;
+          const nextY = pen.y + Math.sin(pen.angle) * val;
+          cCtx.beginPath();
+          cCtx.moveTo(pen.x, pen.y);
+          cCtx.lineTo(nextX, nextY);
+          cCtx.stroke();
+          pen.x = nextX; pen.y = nextY;
+        } else if (act === 'pen_color') {
+          cCtx.strokeStyle = `hsl(${Math.random() * 360}, 85%, 50%)`;
+        }
+        b.classList.remove('highlight');
+      }
+    }
+
+    function loadCreativeSample(type) {
+      clearCreativeWorkspace();
+      const dz = document.getElementById('creativeDropzone');
+      const empty = dz.querySelector('.empty-prompt');
+      if (empty) empty.style.display = 'none';
+
+      let seq = [];
+      if (type === 'square') {
+        for (let i = 0; i < 4; i++) {
+          seq.push({ type: 'motion', text: 'di chuyển 70 bước', action: 'pen_move', val: 70 });
+          seq.push({ type: 'motion', text: 'quay phải 90 độ', action: 'pen_turn', val: 90 });
+        }
+      } else if (type === 'triangle') {
+        for (let i = 0; i < 3; i++) {
+          seq.push({ type: 'motion', text: 'di chuyển 80 bước', action: 'pen_move', val: 80 });
+          seq.push({ type: 'motion', text: 'quay phải 120 độ', action: 'pen_turn', val: 120 });
+        }
+      } else if (type === 'star') {
+        for (let i = 0; i < 5; i++) {
+          seq.push({ type: 'motion', text: 'di chuyển 90 bước', action: 'pen_move', val: 90 });
+          seq.push({ type: 'motion', text: 'quay phải 144 độ', action: 'pen_turn', val: 144 });
+        }
+      } else if (type === 'flower') {
+        for (let i = 0; i < 8; i++) {
+          seq.push({ type: 'looks', text: 'đổi màu nét vẽ ngẫu nhiên', action: 'pen_color' });
+          seq.push({ type: 'motion', text: 'di chuyển 60 bước', action: 'pen_move', val: 60 });
+          seq.push({ type: 'motion', text: 'quay phải 135 độ', action: 'pen_turn', val: 135 });
+        }
+      }
+
+      seq.forEach(data => {
+        const div = document.createElement('div');
+        div.className = `scratch-block block-${data.type}`;
+        div.dataset.action = data.action;
+        div.dataset.val = data.val;
+        div.innerHTML = `<span>🎨</span> <span>${data.text}</span> <span style="margin-left:auto; opacity:0.6; cursor:pointer;" onclick="this.parentElement.remove()">❌</span>`;
+        dz.appendChild(div);
+      });
+      sfxSnap();
+    }
+
+    window.onload = () => {
+      loadMission(1);
+    };
+  </script>
+</body>
+</html>
