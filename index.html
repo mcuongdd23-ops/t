@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EduPro - Hệ Thống Học Tập, Thực Hành & Thi Trắc Nghiệm Tin Học 7 & 9</title>
+    <title>EduPro CS - Hệ Thống Học Tập, Giám Sát & Thi Trắc Nghiệm Trực Tuyến</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
     <script>
@@ -20,7 +20,6 @@
         @keyframes progress { 0% { width: 0%; } 100% { width: 100%; } }
         .animate-progress { animation: progress 1.2s ease-in-out forwards; }
         .no-select { user-select: none; -webkit-user-select: none; }
-        /* Flashcard 3D flip */
         .perspective { perspective: 1000px; }
         .preserve-3d { transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1); }
         .rotate-y-180 { transform: rotateY(180deg); }
@@ -43,18 +42,103 @@
     <!-- Màn hình chấm điểm AI / Hệ thống -->
     <div v-if="isAIGradingSubmission" class="fixed inset-0 z-[250] bg-white/95 backdrop-blur-md flex flex-col items-center justify-center text-center p-6">
         <div class="animate-bounce text-6xl mb-4">🤖</div>
-        <h2 class="text-2xl font-black text-gray-800">EduPro đang chấm bài & tổng hợp kết quả...</h2>
-        <p class="text-gray-500 font-medium mt-1">Hệ thống đang đối chiếu đáp án, thống kê vi phạm và cộng điểm kinh nghiệm (XP).</p>
+        <h2 class="text-2xl font-black text-gray-800">EduPro đang chấm bài & đồng bộ dữ liệu giám sát...</h2>
+        <p class="text-gray-500 font-medium mt-1">Hệ thống đang đối chiếu đáp án, lưu nhật ký vi phạm vào hồ sơ giáo viên và xuất phiếu kết quả.</p>
         <div class="mt-6 w-64 h-2 bg-gray-200 rounded-full overflow-hidden">
             <div class="bg-blue-600 h-full animate-progress"></div>
         </div>
     </div>
 
-    <!-- NAVBAR CHÍNH -->
+    <!-- =====================================================================
+         MODAL ĐĂNG NHẬP / ĐĂNG KÝ (HỌC SINH & GIÁO VIÊN)
+         ===================================================================== -->
+    <div v-if="showAuthModal" class="fixed inset-0 z-[200] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+        <div class="bg-white rounded-[2rem] max-w-md w-full p-8 shadow-2xl border border-gray-100 relative">
+            <button v-if="currentUser" @click="showAuthModal = false" class="absolute top-5 right-5 text-gray-400 hover:text-gray-700 font-black text-lg">✕</button>
+            
+            <div class="text-center mb-6">
+                <div class="w-14 h-14 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl mx-auto mb-3 shadow-lg shadow-blue-200">🎓</div>
+                <h3 class="text-2xl font-black text-gray-900">Cổng Xác Thực EduPro CS</h3>
+                <p class="text-xs text-gray-500 mt-1">Đăng nhập tài khoản Học sinh hoặc Quản trị Giáo viên</p>
+            </div>
+
+            <!-- Chọn vai trò -->
+            <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl mb-5">
+                <button @click="authRole = 'student'; authMode = 'login'" :class="authRole === 'student' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600'" class="py-2 rounded-xl text-xs font-black transition">
+                    👨‍🎓 Học sinh
+                </button>
+                <button @click="authRole = 'teacher'; authMode = 'login'" :class="authRole === 'teacher' ? 'bg-white text-indigo-600 shadow-sm' : 'text-gray-600'" class="py-2 rounded-xl text-xs font-black transition">
+                    👩‍🏫 Giáo viên (Admin)
+                </button>
+            </div>
+
+            <!-- Form Học sinh -->
+            <div v-if="authRole === 'student'">
+                <div class="flex justify-center gap-4 mb-4 text-xs font-bold border-b border-gray-100 pb-2">
+                    <button @click="authMode = 'login'" :class="authMode === 'login' ? 'text-blue-600 border-b-2 border-blue-600 pb-1' : 'text-gray-400'">Đăng nhập</button>
+                    <button @click="authMode = 'register'" :class="authMode === 'register' ? 'text-blue-600 border-b-2 border-blue-600 pb-1' : 'text-gray-400'">Đăng ký tài khoản mới</button>
+                </div>
+
+                <form @submit.prevent="handleStudentAuth" class="space-y-3.5">
+                    <div v-if="authMode === 'register'">
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Họ và tên học sinh *</label>
+                        <input v-model="authForm.fullName" type="text" required placeholder="VD: Trần Minh Khôi" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-blue-600 outline-none">
+                    </div>
+                    <div v-if="authMode === 'register'">
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Lớp *</label>
+                        <select v-model="authForm.className" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 text-sm bg-white outline-none">
+                            <option value="7A1">Lớp 7A1</option>
+                            <option value="7A2">Lớp 7A2</option>
+                            <option value="9A1">Lớp 9A1</option>
+                            <option value="9A2">Lớp 9A2</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Tên đăng nhập (Mã HS) *</label>
+                        <input v-model="authForm.username" type="text" required placeholder="VD: hs7a1" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-blue-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Mật khẩu *</label>
+                        <input v-model="authForm.password" type="password" required placeholder="••••••" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-blue-600 outline-none">
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm shadow-lg transition">
+                        {{ authMode === 'login' ? 'Đăng nhập vào học & thi' : 'Hoàn tất đăng ký' }}
+                    </button>
+                </form>
+                <div class="mt-4 p-3 rounded-xl bg-blue-50 text-[11px] text-blue-800">
+                    💡 <strong>Tài khoản HS mẫu:</strong> Tên đăng nhập: <code>hs7a1</code> • Mật khẩu: <code>123456</code>
+                </div>
+            </div>
+
+            <!-- Form Giáo viên -->
+            <div v-if="authRole === 'teacher'">
+                <form @submit.prevent="handleTeacherLogin" class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Tài khoản Quản trị Giáo viên</label>
+                        <input v-model="teacherForm.username" type="text" required placeholder="admin" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-indigo-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Mật khẩu quản trị</label>
+                        <input v-model="teacherForm.password" type="password" required placeholder="••••••" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-indigo-600 outline-none">
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow-lg transition">
+                        Đăng nhập Bảng điều khiển Giáo viên
+                    </button>
+                </form>
+                <div class="mt-4 p-3 rounded-xl bg-indigo-50 text-[11px] text-indigo-800">
+                    🔑 <strong>Tài khoản GV mặc định:</strong> Tài khoản: <code>giaovien</code> • Mật khẩu: <code>admin123</code>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         NAVBAR CHÍNH
+         ===================================================================== -->
     <nav class="bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-200 px-4 md:px-8 py-3 sticky top-0 z-40">
         <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-3">
             <!-- Logo -->
-            <div class="flex items-center space-x-3 cursor-pointer group" @click="switchSection('home')">
+            <div class="flex items-center space-x-3 cursor-pointer group" @click="switchSection(currentUser?.role === 'teacher' ? 'teacher-dashboard' : 'home')">
                 <div class="bg-gradient-to-tr from-blue-600 to-indigo-600 p-2.5 rounded-xl shadow-md shadow-blue-200 group-hover:rotate-6 transition-transform">
                     <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
@@ -62,308 +146,221 @@
                 </div>
                 <div>
                     <h1 class="text-xl font-black text-gray-900 tracking-tight leading-none">EduPro <span class="text-blue-600">CS</span></h1>
-                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Tin học 7 & 9 • Kết nối tri thức</span>
+                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Hệ thống Học & Thi Giám Sát</span>
                 </div>
             </div>
 
-            <!-- Menu Điều Hướng 5 Phân Mục -->
-            <div v-if="examView !== 'taking-exam'" class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200/80">
-                <button @click="switchSection('home')" :class="activeSection === 'home' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5">
-                    <span>🏠</span> Trang chủ
-                </button>
-                <button @click="switchSection('learn')" :class="activeSection === 'learn' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5">
-                    <span>📖</span> Học tập
-                </button>
-                <button @click="switchSection('practice')" :class="activeSection === 'practice' ? 'bg-white text-emerald-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5">
-                    <span>💻</span> Thực hành Lab
-                </button>
-                <button @click="switchSection('quiz')" :class="activeSection === 'quiz' ? 'bg-white text-indigo-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5">
-                    <span>📝</span> Ôn luyện & Thi
-                </button>
-                <button @click="switchSection('play')" :class="activeSection === 'play' ? 'bg-white text-purple-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5">
-                    <span>🎮</span> Giải trí & Khám phá
-                </button>
+            <!-- Menu Điều Hướng Học Sinh -->
+            <div v-if="currentUser?.role === 'student' && examView !== 'taking-exam'" class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200/80">
+                <button @click="switchSection('home')" :class="activeSection === 'home' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'" class="px-3 py-2 rounded-xl text-xs font-extrabold transition">🏠 Trang chủ</button>
+                <button @click="switchSection('learn')" :class="activeSection === 'learn' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'" class="px-3 py-2 rounded-xl text-xs font-extrabold transition">📖 Học tập</button>
+                <button @click="switchSection('practice')" :class="activeSection === 'practice' ? 'bg-white text-emerald-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'" class="px-3 py-2 rounded-xl text-xs font-extrabold transition">💻 Thực hành</button>
+                <button @click="switchSection('quiz')" :class="activeSection === 'quiz' ? 'bg-white text-indigo-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'" class="px-3 py-2 rounded-xl text-xs font-extrabold transition">📝 Phòng Thi</button>
+                <button @click="switchSection('play')" :class="activeSection === 'play' ? 'bg-white text-purple-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'" class="px-3 py-2 rounded-xl text-xs font-extrabold transition">🎮 Giải trí</button>
             </div>
 
-            <!-- Thông tin học sinh & XP -->
+            <!-- Menu Điều Hướng Giáo Viên -->
+            <div v-if="currentUser?.role === 'teacher'" class="flex items-center gap-2 bg-indigo-50 px-4 py-2 rounded-2xl border border-indigo-200">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+                <span class="text-xs font-black text-indigo-900">CHẾ ĐỘ QUẢN TRỊ & GIÁM SÁT PHÒNG THI (GIÁO VIÊN)</span>
+            </div>
+
+            <!-- Thông tin tài khoản & Đăng xuất -->
             <div class="flex items-center gap-2.5">
-                <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl" title="Điểm kinh nghiệm tích lũy">
+                <div v-if="currentUser?.role === 'student'" class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">
                     <span class="text-sm">⭐</span>
-                    <span class="text-xs font-black text-amber-800">{{ xp }} XP</span>
+                    <span class="text-xs font-black text-amber-800">{{ currentUser.xp || 0 }} XP</span>
                 </div>
-                <div class="hidden sm:flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
-                    <span class="text-sm">👨‍🎓</span>
-                    <input v-model="studentName" class="bg-transparent text-xs font-bold text-gray-800 w-28 outline-none" placeholder="Tên học sinh...">
+
+                <div v-if="currentUser" class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
+                    <span class="text-sm">{{ currentUser.role === 'teacher' ? '👩‍🏫' : '👨‍🎓' }}</span>
+                    <div class="text-left">
+                        <div class="text-xs font-black text-gray-900 leading-none">{{ currentUser.fullName }}</div>
+                        <div class="text-[10px] font-bold text-gray-500">{{ currentUser.role === 'teacher' ? 'Quản trị viên' : 'Lớp ' + currentUser.className }}</div>
+                    </div>
                 </div>
+
+                <button v-if="currentUser && examView !== 'taking-exam'" @click="logout" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs transition" title="Đăng xuất">
+                    Đăng xuất
+                </button>
+                <button v-if="!currentUser" @click="showAuthModal = true" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs shadow-md">
+                    Đăng nhập / Đăng ký
+                </button>
             </div>
         </div>
     </nav>
 
     <!-- =====================================================================
-         SECTION 0: TRANG CHỦ & BẢNG THÀNH TÍCH (HOME DASHBOARD)
+         PHÂN HỆ QUẢN TRỊ GIÁO VIÊN (TEACHER ADMIN & LIVE PROCTORING)
          ===================================================================== -->
-    <main v-if="activeSection === 'home'" class="max-w-7xl mx-auto px-4 md:px-8 py-8 animate-fadeIn">
-        <!-- Hero Banner -->
-        <div class="bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 rounded-[2rem] p-8 md:p-12 text-white shadow-xl shadow-indigo-200/60 mb-10 relative overflow-hidden">
-            <div class="relative z-10 max-w-2xl">
-                <span class="bg-white/20 backdrop-blur-sm text-white text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full">
-                    🌐 Cổng học tập số toàn diện • Tin học 7 & 9
-                </span>
-                <h2 class="text-3xl md:text-5xl font-black mt-4 mb-4 leading-tight">
-                    Học hết sức, Chơi hết mình, Thi tự tin!
-                </h2>
-                <p class="text-blue-100 text-sm md:text-base leading-relaxed mb-8">
-                    Hệ thống học liệu tương tác bám sát chương trình SGK <strong>Kết nối tri thức với cuộc sống</strong>: Lý thuyết cô đọng, Flashcards thuật ngữ, Phòng Lab Excel/Thư mục trực tuyến, Mini-game tư duy thuật toán và Phòng thi giám sát chống gian lận.
-                </p>
-                <div class="flex flex-wrap gap-3">
-                    <button @click="switchSection('learn')" class="bg-white text-blue-700 hover:bg-blue-50 px-6 py-3.5 rounded-2xl font-black text-sm shadow-lg transition transform hover:-translate-y-0.5">
-                        📖 Bắt đầu Học tập
-                    </button>
-                    <button @click="switchSection('quiz')" class="bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-3.5 rounded-2xl font-black text-sm shadow-lg transition transform hover:-translate-y-0.5">
-                        📝 Vào Phòng Thi Thử
-                    </button>
-                </div>
-            </div>
-            <div class="hidden lg:flex flex-col items-end justify-center absolute right-12 top-1/2 -translate-y-1/2 opacity-20 select-none pointer-events-none">
-                <span class="text-[140px] leading-none">🚀</span>
-            </div>
-        </div>
-
-        <!-- 4 Thẻ Phân Mục Chính -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
-            <div @click="switchSection('learn')" class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl hover:border-blue-200 transition cursor-pointer group">
-                <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">📖</div>
-                <h3 class="text-lg font-black text-gray-900 mb-1">1. Học tập</h3>
-                <p class="text-xs text-gray-500 leading-relaxed mb-4">Tóm tắt kiến thức trọng tâm từng chủ đề Tin 7 & 9 kèm bộ thẻ lật Flashcards 3D.</p>
-                <span class="text-xs font-extrabold text-blue-600 group-hover:underline">Khám phá bài học →</span>
-            </div>
-
-            <div @click="switchSection('practice')" class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl hover:border-emerald-200 transition cursor-pointer group">
-                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">💻</div>
-                <h3 class="text-lg font-black text-gray-900 mb-1">2. Thực hành Lab</h3>
-                <p class="text-xs text-gray-500 leading-relaxed mb-4">Thực hành gõ hàm Excel trực tiếp (SUM, COUNTIF, IF) và quản lý cây thư mục ảo.</p>
-                <span class="text-xs font-extrabold text-emerald-600 group-hover:underline">Mở phòng Lab →</span>
-            </div>
-
-            <div @click="switchSection('quiz')" class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl hover:border-indigo-200 transition cursor-pointer group">
-                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">📝</div>
-                <h3 class="text-lg font-black text-gray-900 mb-1">3. Ôn luyện & Thi</h3>
-                <p class="text-xs text-gray-500 leading-relaxed mb-4">Phòng thi chuẩn EduExam: Đếm ngược, cắm cờ, xáo trộn đề và chống chuyển tab.</p>
-                <span class="text-xs font-extrabold text-indigo-600 group-hover:underline">Vào thi ngay →</span>
-            </div>
-
-            <div @click="switchSection('play')" class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl hover:border-purple-200 transition cursor-pointer group">
-                <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">🎮</div>
-                <h3 class="text-lg font-black text-gray-900 mb-1">4. Giải trí & Khám phá</h3>
-                <p class="text-xs text-gray-500 leading-relaxed mb-4">Game Tìm kiếm nhị phân, Robot thoát mê cung, Pha màu RGB & Trắc nghiệm nghề IT.</p>
-                <span class="text-xs font-extrabold text-purple-600 group-hover:underline">Chơi & Khám phá →</span>
-            </div>
-        </div>
-
-        <!-- Bảng Huy Hiệu & Lịch Sử Hoạt Động -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-7 bg-white rounded-3xl border border-gray-200 p-6 shadow-sm">
-                <h3 class="text-lg font-black text-gray-800 mb-4 flex items-center gap-2"><span>🏆</span> Bộ Sưu Tập Huy Hiệu Thành Tích</h3>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    <div v-for="badge in badges" :key="badge.id"
-                         :class="xp >= badge.reqXp ? 'bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-300' : 'bg-gray-50 border-gray-200 opacity-50 grayscale'"
-                         class="p-4 rounded-2xl border text-center transition">
-                        <div class="text-3xl mb-1.5">{{ badge.icon }}</div>
-                        <div class="text-xs font-black text-gray-900">{{ badge.name }}</div>
-                        <div class="text-[10px] font-bold text-gray-500 mt-0.5">{{ xp >= badge.reqXp ? '✓ Đã mở khóa' : `Cần ${badge.reqXp} XP` }}</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="lg:col-span-5 bg-white rounded-3xl border border-gray-200 p-6 shadow-sm">
-                <h3 class="text-lg font-black text-gray-800 mb-4 flex items-center gap-2"><span>📊</span> Lịch Sử Thi Cử Gần Đây</h3>
-                <div v-if="examHistory.length === 0" class="text-center py-8 text-gray-400 text-sm">
-                    Chưa có lượt thi nào. Hãy thử sức ở mục <strong>Ôn luyện & Thi</strong> nhé!
-                </div>
-                <div v-else class="space-y-3 max-h-60 overflow-y-auto pr-1">
-                    <div v-for="(item, idx) in examHistory" :key="idx" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex justify-between items-center">
-                        <div>
-                            <div class="text-xs font-black text-gray-800">{{ item.title }}</div>
-                            <div class="text-[11px] text-gray-500">{{ item.date }} • Đúng {{ item.correct }}/{{ item.total }}</div>
-                        </div>
-                        <span :class="item.score >= 8 ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'" class="px-3 py-1 rounded-xl font-black text-sm">
-                            {{ item.score }} đ
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <!-- =====================================================================
-         SECTION 1: HỌC TẬP (BÀI GIẢNG TÓM TẮT & FLASHCARDS 3D)
-         ===================================================================== -->
-    <main v-if="activeSection === 'learn'" class="max-w-7xl mx-auto px-4 md:px-8 py-8 animate-fadeIn">
+    <main v-if="currentUser?.role === 'teacher'" class="max-w-7xl mx-auto px-4 md:px-8 py-8 animate-fadeIn">
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
             <div>
-                <h2 class="text-3xl font-black text-gray-900">📖 Thư Viện Học Tập & Ghi Nhớ</h2>
-                <p class="text-sm text-gray-500 mt-1">Hệ thống hóa kiến thức trọng tâm Tin học 7 & 9 kèm thẻ ghi nhớ thuật ngữ.</p>
+                <h2 class="text-3xl font-black text-gray-900">👩‍🏫 Trung Tâm Giám Sát & Quản Lý Kết Quả Thi</h2>
+                <p class="text-sm text-gray-500 mt-1">Theo dõi trạng thái thí sinh, cảnh báo vi phạm quy chế, xem bài làm chi tiết và xuất báo cáo điểm.</p>
             </div>
-            <div class="flex gap-2">
-                <button @click="learnTab = 'lessons'" :class="learnTab === 'lessons' ? 'bg-blue-600 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200'" class="px-4 py-2.5 rounded-xl text-xs font-black transition">📚 Bài giảng tóm tắt</button>
-                <button @click="learnTab = 'flashcards'" :class="learnTab === 'flashcards' ? 'bg-indigo-600 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200'" class="px-4 py-2.5 rounded-xl text-xs font-black transition">🃏 Flashcards Thuật ngữ</button>
+            <div class="flex flex-wrap gap-2">
+                <button @click="exportAllResultsCSV" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md flex items-center gap-1.5">
+                    <span>📥</span> Xuất bảng điểm Excel (.CSV)
+                </button>
+                <button @click="exportAllResultsJSON" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-md flex items-center gap-1.5">
+                    <span>💾</span> Xuất dữ liệu lưu trữ (.JSON)
+                </button>
             </div>
         </div>
 
-        <!-- TAB 1: BÀI GIẢNG TÓM TẮT -->
-        <div v-if="learnTab === 'lessons'">
-            <div class="flex gap-2 mb-6">
-                <button @click="learnGradeFilter = 'all'" :class="learnGradeFilter === 'all' ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border'" class="px-3.5 py-1.5 rounded-xl text-xs font-bold">Tất cả</button>
-                <button @click="learnGradeFilter = '7'" :class="learnGradeFilter === '7' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 border'" class="px-3.5 py-1.5 rounded-xl text-xs font-bold">📘 Khối 7</button>
-                <button @click="learnGradeFilter = '9'" :class="learnGradeFilter === '9' ? 'bg-purple-600 text-white' : 'bg-white text-gray-600 border'" class="px-3.5 py-1.5 rounded-xl text-xs font-bold">📙 Khối 9</button>
-            </div>
+        <!-- Tabs Quản Trị -->
+        <div class="flex flex-wrap gap-2 mb-6">
+            <button @click="teacherTab = 'results'" :class="teacherTab === 'results' ? 'bg-indigo-600 text-white shadow-md' : 'bg-white text-gray-600 border'" class="px-4 py-2.5 rounded-xl text-xs font-black">📊 Kết quả thi & Lịch sử nộp bài ({{ allSubmissions.length }})</button>
+            <button @click="teacherTab = 'proctor'" :class="teacherTab === 'proctor' ? 'bg-red-600 text-white shadow-md' : 'bg-white text-gray-600 border'" class="px-4 py-2.5 rounded-xl text-xs font-black">🚨 Nhật ký giám sát vi phạm ({{ proctorLogs.length }})</button>
+            <button @click="teacherTab = 'students'" :class="teacherTab === 'students' ? 'bg-blue-600 text-white shadow-md' : 'bg-white text-gray-600 border'" class="px-4 py-2.5 rounded-xl text-xs font-black">👥 Danh sách tài khoản Học sinh ({{ registeredStudents.length }})</button>
+            <button @click="teacherTab = 'create-exam'" :class="teacherTab === 'create-exam' ? 'bg-emerald-600 text-white shadow-md' : 'bg-white text-gray-600 border'" class="px-4 py-2.5 rounded-xl text-xs font-black">➕ Thêm đề thi mới</button>
+        </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div v-for="lesson in filteredLessons" :key="lesson.id" class="bg-white rounded-3xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between">
-                    <div>
-                        <div class="flex justify-between items-center mb-3">
-                            <span :class="lesson.grade === '7' ? 'bg-blue-50 text-blue-700' : 'bg-purple-50 text-purple-700'" class="px-3 py-1 rounded-lg text-xs font-black">
-                                Tin học {{ lesson.grade }} • {{ lesson.topic }}
-                            </span>
-                            <span v-if="completedLessons.includes(lesson.id)" class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-lg">✓ Đã học</span>
-                        </div>
-                        <h3 class="text-xl font-black text-gray-900 mb-3">{{ lesson.title }}</h3>
-                        <ul class="space-y-2 text-sm text-gray-700 mb-4">
-                            <li v-for="(pt, i) in lesson.points" :key="i" class="flex items-start gap-2">
-                                <span class="text-blue-500 font-bold mt-0.5">•</span>
-                                <span v-html="pt"></span>
-                            </li>
-                        </ul>
-                        <div v-if="lesson.formulaBox" class="bg-slate-900 text-emerald-400 font-mono text-xs p-3.5 rounded-xl mb-4 overflow-x-auto" v-html="lesson.formulaBox"></div>
-                    </div>
-
-                    <button @click="markLessonComplete(lesson.id)" 
-                            :disabled="completedLessons.includes(lesson.id)"
-                            :class="completedLessons.includes(lesson.id) ? 'bg-gray-100 text-gray-400 cursor-default' : 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm'"
-                            class="w-full py-2.5 rounded-xl font-bold text-xs transition">
-                        {{ completedLessons.includes(lesson.id) ? 'Đã hoàn thành (+20 XP)' : '✓ Đánh dấu đã nắm vững (+20 XP)' }}
-                    </button>
+        <!-- TAB 1: BẢNG KẾT QUẢ THI CỦA HỌC SINH -->
+        <div v-if="teacherTab === 'results'" class="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-gray-100 flex flex-wrap justify-between items-center gap-3">
+                <div class="flex items-center gap-3">
+                    <input v-model="teacherSearchQuery" type="text" placeholder="🔍 Tìm tên học sinh, lớp hoặc đề thi..." class="px-4 py-2 rounded-xl border border-gray-300 text-xs w-64 outline-none focus:border-indigo-600">
+                    <select v-model="teacherClassFilter" class="px-3 py-2 rounded-xl border border-gray-300 text-xs font-bold bg-gray-50">
+                        <option value="all">Tất cả các lớp</option>
+                        <option value="7A1">Lớp 7A1</option>
+                        <option value="7A2">Lớp 7A2</option>
+                        <option value="9A1">Lớp 9A1</option>
+                        <option value="9A2">Lớp 9A2</option>
+                    </select>
                 </div>
-            </div>
-        </div>
-
-        <!-- TAB 2: FLASHCARDS THUẬT NGỮ 3D -->
-        <div v-if="learnTab === 'flashcards'" class="max-w-xl mx-auto text-center py-4">
-            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">Bấm vào thẻ để lật xem định nghĩa • Thẻ {{ currentCardIdx + 1 }} / {{ flashcards.length }}</p>
-            
-            <div @click="isCardFlipped = !isCardFlipped" class="perspective h-72 w-full cursor-pointer mb-6">
-                <div :class="isCardFlipped ? 'rotate-y-180' : ''" class="preserve-3d relative w-full h-full">
-                    <!-- Mặt trước -->
-                    <div class="backface-hidden absolute inset-0 bg-gradient-to-br from-indigo-600 to-blue-700 text-white rounded-3xl p-8 shadow-xl flex flex-col items-center justify-center">
-                        <span class="bg-white/20 text-xs font-black px-3 py-1 rounded-full mb-4">Thuật ngữ Tin học {{ flashcards[currentCardIdx].grade }}</span>
-                        <h3 class="text-3xl font-black">{{ flashcards[currentCardIdx].term }}</h3>
-                        <span class="text-xs text-blue-200 mt-6">👆 Nhấn để lật thẻ</span>
-                    </div>
-                    <!-- Mặt sau -->
-                    <div class="backface-hidden rotate-y-180 absolute inset-0 bg-white border-2 border-indigo-200 text-gray-800 rounded-3xl p-8 shadow-xl flex flex-col items-center justify-center">
-                        <span class="text-xs font-black text-indigo-600 uppercase mb-2">Giải nghĩa</span>
-                        <p class="text-base font-medium leading-relaxed">{{ flashcards[currentCardIdx].definition }}</p>
-                    </div>
-                </div>
+                <span class="text-xs font-bold text-gray-500">Tổng số bài đã nộp: <strong class="text-indigo-600">{{ filteredSubmissions.length }}</strong></span>
             </div>
 
-            <div class="flex justify-center gap-4">
-                <button @click="prevCard" class="px-5 py-2.5 rounded-xl bg-white border border-gray-200 font-bold text-sm hover:bg-gray-50">← Thẻ trước</button>
-                <button @click="nextCard" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 shadow-md">Thẻ tiếp theo →</button>
-            </div>
-        </div>
-    </main>
-
-    <!-- =====================================================================
-         SECTION 2: THỰC HÀNH LAB (EXCEL FORMULA LAB & CÂY THƯ MỤC)
-         ===================================================================== -->
-    <main v-if="activeSection === 'practice'" class="max-w-7xl mx-auto px-4 md:px-8 py-8 animate-fadeIn">
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-            <div>
-                <h2 class="text-3xl font-black text-gray-900">💻 Phòng Thực Hành Tương Tác (Virtual Lab)</h2>
-                <p class="text-sm text-gray-500 mt-1">Rèn luyện kỹ năng thực hành trực tiếp trên trình duyệt không cần cài đặt phần mềm.</p>
-            </div>
-            <div class="flex gap-2">
-                <button @click="labTab = 'excel'" :class="labTab === 'excel' ? 'bg-emerald-600 text-white shadow-md' : 'bg-white text-gray-600 border'" class="px-4 py-2.5 rounded-xl text-xs font-black transition">📊 Lab Bảng tính Excel</button>
-                <button @click="labTab = 'folder'" :class="labTab === 'folder' ? 'bg-blue-600 text-white shadow-md' : 'bg-white text-gray-600 border'" class="px-4 py-2.5 rounded-xl text-xs font-black transition">📁 Lab Cây thư mục</button>
-            </div>
-        </div>
-
-        <!-- LAB 1: GIẢ LẬP BẢNG TÍNH EXCEL (DỰ ÁN QUẢN LÝ TÀI CHÍNH & TRƯỜNG HỌC XANH) -->
-        <div v-if="labTab === 'excel'" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-7 bg-white rounded-3xl border border-gray-200 p-6 shadow-sm overflow-x-auto">
-                <div class="flex items-center justify-between mb-4">
-                    <span class="text-xs font-black uppercase text-emerald-700 bg-emerald-50 px-3 py-1 rounded-lg">Trang tính: TaiChinhGiaDinh.xlsx</span>
-                    <span class="text-xs text-gray-400 font-mono">Đơn vị: Nghìn đồng</span>
-                </div>
-
-                <table class="w-full text-sm border-collapse border border-gray-300">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-gray-100 text-gray-600 font-mono text-xs">
-                            <th class="border border-gray-300 p-2 w-10"></th>
-                            <th class="border border-gray-300 p-2">A (Khoản chi)</th>
-                            <th class="border border-gray-300 p-2">B (Nhóm)</th>
-                            <th class="border border-gray-300 p-2">C (Số tiền)</th>
+                        <tr class="bg-slate-50 border-b border-gray-200 text-[11px] font-black uppercase text-gray-500">
+                            <th class="p-4">Học sinh</th>
+                            <th class="p-4">Lớp</th>
+                            <th class="p-4">Đề thi</th>
+                            <th class="p-4 text-center">Điểm số</th>
+                            <th class="p-4 text-center">Số câu đúng</th>
+                            <th class="p-4 text-center">Vi phạm Tab</th>
+                            <th class="p-4">Trạng thái nộp</th>
+                            <th class="p-4 text-right">Thao tác</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <tr v-for="(row, rIdx) in excelData" :key="rIdx">
-                            <td class="border border-gray-300 bg-gray-50 text-center font-mono text-xs text-gray-500">{{ rIdx + 2 }}</td>
-                            <td class="border border-gray-300 p-2.5 font-medium">{{ row.item }}</td>
-                            <td class="border border-gray-300 p-2.5"><span class="px-2 py-0.5 rounded text-xs font-bold bg-slate-100">{{ row.group }}</span></td>
-                            <td class="border border-gray-300 p-2.5 text-right font-mono font-bold">{{ row.amount }}</td>
+                    <tbody class="divide-y divide-gray-100 text-xs">
+                        <tr v-if="filteredSubmissions.length === 0">
+                            <td colspan="8" class="p-8 text-center text-gray-400">Chưa có dữ liệu bài thi nào khớp với bộ lọc.</td>
+                        </tr>
+                        <tr v-for="sub in filteredSubmissions" :key="sub.id" class="hover:bg-slate-50/80 transition">
+                            <td class="p-4 font-black text-gray-900">{{ sub.studentName }} <span class="block text-[10px] font-normal text-gray-400">{{ sub.submittedAt }}</span></td>
+                            <td class="p-4 font-bold text-gray-600">{{ sub.className }}</td>
+                            <td class="p-4 font-bold text-gray-800 max-w-xs truncate">{{ sub.examTitle }}</td>
+                            <td class="p-4 text-center">
+                                <span :class="sub.score >= 8 ? 'bg-emerald-100 text-emerald-800' : (sub.score >= 5 ? 'bg-blue-100 text-blue-800' : 'bg-red-100 text-red-800')" class="px-3 py-1 rounded-xl font-black text-sm">
+                                    {{ sub.score }}
+                                </span>
+                            </td>
+                            <td class="p-4 text-center font-bold">{{ sub.correctCount }}/{{ sub.totalQuestions }}</td>
+                            <td class="p-4 text-center">
+                                <span :class="sub.tabViolations > 0 ? 'bg-red-100 text-red-700 font-black' : 'bg-gray-100 text-gray-600'" class="px-2.5 py-1 rounded-lg">
+                                    {{ sub.tabViolations }} lần
+                                </span>
+                            </td>
+                            <td class="p-4">
+                                <span :class="sub.submitReason.includes('vi phạm') ? 'text-red-600 font-bold' : 'text-gray-600'">{{ sub.submitReason }}</span>
+                            </td>
+                            <td class="p-4 text-right space-x-2">
+                                <button @click="inspectSubmission(sub)" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-bold">Xem bài</button>
+                                <button @click="downloadSingleResultFile(sub)" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold">Tải phiếu</button>
+                            </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
+        </div>
 
-            <div class="lg:col-span-5 space-y-4">
-                <div v-for="(task, tIdx) in excelTasks" :key="tIdx" class="bg-white rounded-3xl border border-gray-200 p-5 shadow-sm">
-                    <div class="flex justify-between items-center mb-2">
-                        <span class="text-xs font-black text-emerald-700">Thử thách #{{ tIdx + 1 }}</span>
-                        <span v-if="task.solved" class="text-xs font-black text-emerald-600">✓ Hoàn thành (+30 XP)</span>
+        <!-- TAB 2: NHẬT KÝ GIÁM SÁT VI PHẠM -->
+        <div v-if="teacherTab === 'proctor'" class="bg-white rounded-3xl border border-gray-200 p-6 shadow-sm">
+            <h3 class="text-lg font-black text-gray-900 mb-4 flex items-center gap-2"><span>🛡️</span> Nhật Ký Giám Sát Phòng Thi Trực Tuyến</h3>
+            <div v-if="proctorLogs.length === 0" class="text-center py-10 text-gray-400 text-sm">Chưa ghi nhận bất kỳ hành vi vi phạm quy chế nào.</div>
+            <div v-else class="space-y-3">
+                <div v-for="(log, idx) in proctorLogs" :key="idx" class="p-4 rounded-2xl border flex flex-wrap justify-between items-center gap-3" :class="log.severity === 'high' ? 'bg-red-50 border-red-200' : 'bg-amber-50 border-amber-200'">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">{{ log.severity === 'high' ? '🚨' : '⚠️' }}</span>
+                        <div>
+                            <div class="text-sm font-black text-gray-900">{{ log.studentName }} ({{ log.className }}) — <span class="text-red-700">{{ log.event }}</span></div>
+                            <div class="text-xs text-gray-600">Đề thi: {{ log.examTitle }} • Thời điểm: {{ log.timestamp }}</div>
+                        </div>
                     </div>
-                    <p class="text-sm font-bold text-gray-800 mb-3">{{ task.prompt }}</p>
-                    <div class="flex gap-2">
-                        <input v-model="task.userInput" @keyup.enter="checkExcelTask(tIdx)" type="text" placeholder="Nhập công thức (VD: =SUM(C2:C6))" 
-                               class="flex-1 px-3.5 py-2 rounded-xl border border-gray-300 font-mono text-xs focus:border-emerald-500 outline-none">
-                        <button @click="checkExcelTask(tIdx)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition">Chạy</button>
-                    </div>
-                    <p v-if="task.feedback" :class="task.solved ? 'text-emerald-600' : 'text-red-600'" class="text-xs font-bold mt-2">{{ task.feedback }}</p>
+                    <span class="px-3 py-1 rounded-xl text-xs font-black bg-white border">{{ log.actionTaken }}</span>
                 </div>
             </div>
         </div>
 
-        <!-- LAB 2: QUẢN LÝ CÂY THƯ MỤC (TIN HỌC 7) -->
-        <div v-if="labTab === 'folder'" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-5 bg-white rounded-3xl border border-gray-200 p-6 shadow-sm">
-                <h3 class="text-lg font-black text-gray-900 mb-2">🎯 Nhiệm vụ Dự án: Cây thư mục Du lịch</h3>
-                <p class="text-xs text-gray-600 leading-relaxed mb-4">
-                    Em hãy tạo cấu trúc thư mục phân cấp bên phải theo đúng yêu cầu SGK Tin học 7:
-                </p>
-                <ul class="space-y-2 text-xs font-bold text-gray-700 bg-blue-50/70 p-4 rounded-2xl border border-blue-100 mb-4">
-                    <li>1. Trong thư mục gốc <code>DuLich</code>, tạo 2 thư mục con: <code>MienBac</code> và <code>MienNam</code>.</li>
-                    <li>2. Bên trong <code>MienBac</code>, tạo thư mục <code>HaNoi</code>.</li>
-                    <li>3. Bên trong <code>MienNam</code>, tạo thư mục <code>DaLat</code>.</li>
-                </ul>
-                <button @click="verifyFolderTree" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-md transition">
-                    ✓ Kiểm tra cấu trúc thư mục (+40 XP)
-                </button>
-            </div>
-
-            <div class="lg:col-span-7 bg-white rounded-3xl border border-gray-200 p-6 shadow-sm">
-                <div class="flex flex-wrap gap-2 mb-4 pb-4 border-b border-gray-100">
-                    <select v-model="selectedParentFolder" class="px-3 py-2 rounded-xl border border-gray-300 text-xs font-bold bg-gray-50">
-                        <option v-for="f in allFolderPaths" :key="f" :value="f">Thư mục cha: {{ f }}</option>
-                    </select>
-                    <input v-model="newFolderName" @keyup.enter="createFolder" type="text" placeholder="Tên thư mục mới..." class="px-3 py-2 rounded-xl border border-gray-300 text-xs font-bold flex-1 outline-none">
-                    <button @click="createFolder" class="bg-gray-900 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-gray-700">+ Tạo thư mục</button>
+        <!-- TAB 3: DANH SÁCH HỌC SINH -->
+        <div v-if="teacherTab === 'students'" class="bg-white rounded-3xl border border-gray-200 p-6 shadow-sm">
+            <h3 class="text-lg font-black text-gray-900 mb-4">👥 Tài Khoản Học Sinh Đã Đăng Ký</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <div v-for="st in registeredStudents" :key="st.username" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex justify-between items-center">
+                    <div>
+                        <div class="text-sm font-black text-gray-900">{{ st.fullName }}</div>
+                        <div class="text-xs text-gray-500">Mã HS: <code>{{ st.username }}</code> • Lớp {{ st.className }}</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-black">{{ st.xp || 0 }} XP</span>
                 </div>
+            </div>
+        </div>
 
-                <div class="bg-slate-900 text-slate-100 p-5 rounded-2xl font-mono text-xs space-y-1.5 min-h-[200px]">
-                    <div v-for="path in allFolderPaths" :key="path" class="flex items-center justify-between py-1 px-2 rounded hover:bg-slate-800">
-                        <span>{{ formatTreeLine(path) }}</span>
-                        <button v-if="path !== 'DuLich'" @click="deleteFolder(path)" class="text-red-400 hover:text-red-300 text-[11px]">Xóa</button>
+        <!-- TAB 4: THÊM ĐỀ THI MỚI -->
+        <div v-if="teacherTab === 'create-exam'" class="max-w-2xl bg-white rounded-3xl border border-gray-200 p-6 shadow-sm">
+            <h3 class="text-lg font-black text-gray-900 mb-4">➕ Tạo Nhanh Đề Thi Trắc Nghiệm Mới</h3>
+            <form @submit.prevent="addNewExamByTeacher" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Khối lớp</label>
+                        <select v-model="newExamForm.grade" class="w-full px-3 py-2 rounded-xl border text-sm bg-white">
+                            <option value="7">Tin học 7</option>
+                            <option value="9">Tin học 9</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Thời gian (phút)</label>
+                        <input v-model.number="newExamForm.duration" type="number" min="1" max="90" required class="w-full px-3 py-2 rounded-xl border text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Tên đề thi *</label>
+                    <input v-model="newExamForm.title" type="text" required placeholder="VD: Kiểm tra 15 phút - Chủ đề 5 Tin học 9" class="w-full px-3 py-2 rounded-xl border text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Câu hỏi mẫu (1 câu khởi tạo)</label>
+                    <input v-model="newExamForm.qText" type="text" required placeholder="Nhập nội dung câu hỏi..." class="w-full px-3 py-2 rounded-xl border text-sm mb-2">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input v-model="newExamForm.opt0" type="text" required placeholder="Đáp án A (Đúng)" class="px-3 py-2 rounded-xl border border-emerald-300 bg-emerald-50/40 text-xs">
+                        <input v-model="newExamForm.opt1" type="text" required placeholder="Đáp án B" class="px-3 py-2 rounded-xl border text-xs">
+                        <input v-model="newExamForm.opt2" type="text" required placeholder="Đáp án C" class="px-3 py-2 rounded-xl border text-xs">
+                        <input v-model="newExamForm.opt3" type="text" required placeholder="Đáp án D" class="px-3 py-2 rounded-xl border text-xs">
+                    </div>
+                </div>
+                <button type="submit" class="px-6 py-3 rounded-xl bg-emerald-600 text-white font-black text-xs shadow-md hover:bg-emerald-700">Lưu & Phát hành đề thi</button>
+            </form>
+        </div>
+
+        <!-- MODAL XEM CHI TIẾT BÀI LÀM HỌC SINH -->
+        <div v-if="inspectedSubmission" class="fixed inset-0 z-[220] bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[85vh] overflow-y-auto p-6 md:p-8 shadow-2xl">
+                <div class="flex justify-between items-start border-b pb-4 mb-4">
+                    <div>
+                        <h3 class="text-xl font-black text-gray-900">Chi tiết bài làm: {{ inspectedSubmission.studentName }} ({{ inspectedSubmission.className }})</h3>
+                        <p class="text-xs text-gray-500">{{ inspectedSubmission.examTitle }} • Điểm: <strong class="text-blue-600">{{ inspectedSubmission.score }}/10</strong> • Vi phạm tab: <strong class="text-red-600">{{ inspectedSubmission.tabViolations }}</strong></p>
+                    </div>
+                    <button @click="inspectedSubmission = null" class="text-gray-400 hover:text-gray-800 font-black text-xl">✕</button>
+                </div>
+                <div class="space-y-4">
+                    <div v-for="(item, idx) in inspectedSubmission.details" :key="idx" class="p-4 rounded-2xl border" :class="item.isCorrect ? 'bg-emerald-50/50 border-emerald-200' : 'bg-red-50/50 border-red-200'">
+                        <div class="text-xs font-black mb-1" :class="item.isCorrect ? 'text-emerald-700' : 'text-red-700'">Câu {{ idx + 1 }}: {{ item.isCorrect ? '✓ Đúng' : '✕ Sai / Bỏ trống' }}</div>
+                        <div class="text-sm font-bold text-gray-800 mb-2" v-html="item.questionText"></div>
+                        <div class="text-xs text-gray-600">Học sinh chọn: <strong>{{ item.chosenText }}</strong> | Đáp án đúng: <strong class="text-emerald-700">{{ item.correctText }}</strong></div>
                     </div>
                 </div>
             </div>
@@ -371,387 +368,441 @@
     </main>
 
     <!-- =====================================================================
-         SECTION 3: ÔN LUYỆN & THI TRẮC NGHIỆM (EDUEXAM CORE)
+         GIAO DIỆN DÀNH CHO HỌC SINH (KHI ĐÃ ĐĂNG NHẬP)
          ===================================================================== -->
-    <div v-if="activeSection === 'quiz'">
-        <!-- VIEW 3A: SẢNH CHỌN ĐỀ THI -->
-        <main v-if="examView === 'exam-lobby'" class="max-w-7xl mx-auto px-4 md:px-8 py-8 animate-fadeIn">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-                <div>
-                    <h2 class="text-3xl font-black text-gray-900">📝 Phòng Thi Trực Tuyến EduExam</h2>
-                    <p class="text-sm text-gray-500 mt-1">Tích hợp giám sát chuyển tab, khóa sao chép, đồng hồ đếm ngược và chấm điểm tự động.</p>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-4 bg-white px-4 py-2.5 rounded-2xl border border-gray-200 shadow-sm text-xs font-bold text-gray-700">
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" v-model="examConfig.shuffleQuestions" class="rounded text-blue-600 w-4 h-4">
-                        <span>🔀 Đảo câu hỏi</span>
-                    </label>
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" v-model="examConfig.shuffleOptions" class="rounded text-blue-600 w-4 h-4">
-                        <span>🎲 Đảo đáp án</span>
-                    </label>
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" v-model="examConfig.strictAntiCheat" class="rounded text-red-600 w-4 h-4">
-                        <span class="text-red-600">🛡️ Chống chuyển tab (Max 3)</span>
-                    </label>
-                </div>
-            </div>
-
-            <div class="flex gap-2 mb-6">
-                <button @click="gradeFilter = 'all'" :class="gradeFilter === 'all' ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border'" class="px-4 py-2 rounded-xl text-xs font-bold">Tất cả đề thi</button>
-                <button @click="gradeFilter = '7'" :class="gradeFilter === '7' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 border'" class="px-4 py-2 rounded-xl text-xs font-bold">📘 Tin học 7</button>
-                <button @click="gradeFilter = '9'" :class="gradeFilter === '9' ? 'bg-purple-600 text-white' : 'bg-white text-gray-600 border'" class="px-4 py-2 rounded-xl text-xs font-bold">📙 Tin học 9</button>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <div v-for="exam in filteredExams" :key="exam.id" class="bg-white rounded-3xl border border-gray-200 shadow-sm hover:shadow-xl transition p-6 flex flex-col justify-between group">
-                    <div>
-                        <div class="flex justify-between items-start mb-4">
-                            <span :class="exam.grade === '7' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-purple-50 text-purple-700 border-purple-200'" 
-                                  class="px-3 py-1 rounded-lg text-xs font-black uppercase border">
-                                Tin học {{ exam.grade }}
-                            </span>
-                            <span class="text-xs font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-lg">⏱️ {{ exam.duration }} phút</span>
-                        </div>
-                        <h3 class="text-xl font-extrabold text-gray-800 mb-2 group-hover:text-blue-600 transition">{{ exam.title }}</h3>
-                        <p class="text-xs text-gray-500 leading-relaxed mb-6">{{ exam.description }}</p>
-                    </div>
-
-                    <div class="pt-4 border-t border-gray-100 flex items-center justify-between">
-                        <span class="text-xs font-bold text-gray-600">📝 {{ exam.questions.length }} câu hỏi</span>
-                        <button @click="openStartModal(exam)" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-md shadow-blue-200 transition">
-                            Vào thi ngay →
+    <template v-if="currentUser?.role === 'student'">
+        <!-- SECTION 0: TRANG CHỦ -->
+        <main v-if="activeSection === 'home'" class="max-w-7xl mx-auto px-4 md:px-8 py-8 animate-fadeIn">
+            <div class="bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 rounded-[2rem] p-8 md:p-12 text-white shadow-xl mb-10 relative overflow-hidden">
+                <div class="relative z-10 max-w-2xl">
+                    <span class="bg-white/20 text-white text-xs font-black uppercase px-3.5 py-1.5 rounded-full">
+                        👋 Xin chào, {{ currentUser.fullName }} (Lớp {{ currentUser.className }})
+                    </span>
+                    <h2 class="text-3xl md:text-5xl font-black mt-4 mb-4 leading-tight">
+                        Học Tập Thông Minh & Thi Trắc Nghiệm An Toàn
+                    </h2>
+                    <p class="text-blue-100 text-sm md:text-base leading-relaxed mb-8">
+                        Ôn luyện kiến thức Tin học 7 & 9, thực hành phòng Lab trực tuyến và tham gia phòng thi có giám sát tự động. Mọi kết quả thi đều được lưu phiếu điểm và đồng bộ tới giáo viên.
+                    </p>
+                    <div class="flex flex-wrap gap-3">
+                        <button @click="switchSection('quiz')" class="bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-3.5 rounded-2xl font-black text-sm shadow-lg transition">
+                            📝 Vào Phòng Thi Giám Sát
                         </button>
+                        <button @click="switchSection('learn')" class="bg-white text-blue-700 hover:bg-blue-50 px-6 py-3.5 rounded-2xl font-black text-sm shadow-lg transition">
+                            📖 Thư Viện Bài Học
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 Thẻ Phân Mục -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+                <div @click="switchSection('learn')" class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl transition cursor-pointer">
+                    <div class="text-3xl mb-3">📖</div>
+                    <h3 class="text-lg font-black text-gray-900 mb-1">1. Học tập</h3>
+                    <p class="text-xs text-gray-500">Tóm tắt kiến thức Tin 7 & 9 kèm bộ thẻ lật Flashcards 3D.</p>
+                </div>
+                <div @click="switchSection('practice')" class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl transition cursor-pointer">
+                    <div class="text-3xl mb-3">💻</div>
+                    <h3 class="text-lg font-black text-gray-900 mb-1">2. Thực hành Lab</h3>
+                    <p class="text-xs text-gray-500">Gõ công thức Excel trực tiếp và thực hành quản lý cây thư mục.</p>
+                </div>
+                <div @click="switchSection('quiz')" class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl transition cursor-pointer">
+                    <div class="text-3xl mb-3">📝</div>
+                    <h3 class="text-lg font-black text-gray-900 mb-1">3. Phòng Thi Trực Tuyến</h3>
+                    <p class="text-xs text-gray-500">Thi trắc nghiệm giám sát chuyển tab, xuất phiếu điểm sau khi nộp.</p>
+                </div>
+                <div @click="switchSection('play')" class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl transition cursor-pointer">
+                    <div class="text-3xl mb-3">🎮</div>
+                    <h3 class="text-lg font-black text-gray-900 mb-1">4. Giải trí & Khám phá</h3>
+                    <p class="text-xs text-gray-500">Game Tìm kiếm nhị phân, Robot mê cung, Pha màu RGB & Hướng nghiệp.</p>
+                </div>
+            </div>
+
+            <!-- Lịch sử thi cá nhân -->
+            <div class="bg-white rounded-3xl border border-gray-200 p-6 shadow-sm">
+                <h3 class="text-lg font-black text-gray-800 mb-4">📊 Bảng Điểm Cá Nhân Của {{ currentUser.fullName }}</h3>
+                <div v-if="studentPersonalSubmissions.length === 0" class="text-center py-6 text-gray-400 text-sm">
+                    Bạn chưa hoàn thành bài thi nào. Hãy chọn mục <strong>Phòng Thi</strong> để bắt đầu!
+                </div>
+                <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div v-for="sub in studentPersonalSubmissions" :key="sub.id" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex justify-between items-center">
+                        <div>
+                            <div class="text-xs font-black text-gray-900">{{ sub.examTitle }}</div>
+                            <div class="text-[11px] text-gray-500 mt-0.5">{{ sub.submittedAt }} • Đúng {{ sub.correctCount }}/{{ sub.totalQuestions }} • Vi phạm tab: {{ sub.tabViolations }}</div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-1 rounded-xl bg-blue-100 text-blue-800 font-black text-sm">{{ sub.score }} đ</span>
+                            <button @click="downloadSingleResultFile(sub)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-700" title="Tải phiếu điểm">💾 Lưu file</button>
+                        </div>
                     </div>
                 </div>
             </div>
         </main>
 
-        <!-- MODAL QUY CHẾ PHÒNG THI -->
-        <div v-if="showRulesModal" class="fixed inset-0 z-[150] bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-            <div class="bg-white rounded-3xl max-w-lg w-full p-8 shadow-2xl">
-                <div class="w-14 h-14 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center text-3xl mb-4">🛡️</div>
-                <h3 class="text-2xl font-black text-gray-900 mb-2">Quy chế phòng thi trực tuyến</h3>
-                <p class="text-sm text-gray-500 mb-5">Đề thi: <strong class="text-gray-800">{{ pendingExam?.title }}</strong> ({{ pendingExam?.duration }} phút)</p>
-                <ul class="space-y-2.5 text-xs text-gray-700 bg-slate-50 p-5 rounded-2xl border border-slate-200 mb-6 leading-relaxed">
-                    <li><strong>1. Thời gian:</strong> Đồng hồ đếm ngược ngay khi bắt đầu. Hết giờ hệ thống tự động thu bài.</li>
-                    <li><strong>2. Giám sát chuyển tab:</strong> Không chuyển sang tab hoặc ứng dụng khác. Vi phạm quá <strong>3 lần</strong> hệ thống tự động nộp bài ngay lập tức.</li>
-                    <li><strong>3. Bảo mật đề:</strong> Vô hiệu hóa chuột phải, bôi đen văn bản và phím tắt sao chép (Ctrl+C, F12).</li>
-                </ul>
-                <div class="flex gap-3">
-                    <button @click="showRulesModal = false" class="flex-1 py-3 rounded-xl font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 text-sm">Hủy</button>
-                    <button @click="startExam" class="flex-1 py-3 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-lg text-sm">Bắt đầu làm bài</button>
+        <!-- SECTION 1: HỌC TẬP -->
+        <main v-if="activeSection === 'learn'" class="max-w-7xl mx-auto px-4 md:px-8 py-8 animate-fadeIn">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-black text-gray-900">📖 Thư Viện Bài Giảng & Flashcards</h2>
+                <div class="flex gap-2">
+                    <button @click="learnTab = 'lessons'" :class="learnTab === 'lessons' ? 'bg-blue-600 text-white' : 'bg-white border'" class="px-4 py-2 rounded-xl text-xs font-black">📚 Bài giảng</button>
+                    <button @click="learnTab = 'flashcards'" :class="learnTab === 'flashcards' ? 'bg-indigo-600 text-white' : 'bg-white border'" class="px-4 py-2 rounded-xl text-xs font-black">🃏 Flashcards 3D</button>
                 </div>
             </div>
-        </div>
 
-        <!-- VIEW 3B: GIAO DIỆN LÀM BÀI THI -->
-        <div v-if="examView === 'taking-exam'" @contextmenu.prevent class="no-select max-w-7xl mx-auto px-4 md:px-8 py-6 animate-fadeIn">
-            <div v-if="tabSwitchCount > 0" class="mb-4 bg-red-600 text-white px-5 py-3 rounded-2xl flex items-center gap-3 shadow-lg animate-pulse text-sm font-bold">
-                <span class="text-xl">🚨</span>
-                <span>CẢNH BÁO GIÁM SÁT: Bạn đã rời khỏi màn hình thi {{ tabSwitchCount }} / {{ maxTabSwitches }} lần! Vi phạm lần thứ {{ maxTabSwitches }} sẽ tự động nộp bài.</span>
+            <div v-if="learnTab === 'lessons'" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div v-for="lesson in lessons" :key="lesson.id" class="bg-white rounded-3xl border border-gray-200 p-6 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <span class="bg-blue-50 text-blue-700 px-3 py-1 rounded-lg text-xs font-black">Tin học {{ lesson.grade }} • {{ lesson.topic }}</span>
+                        <h3 class="text-xl font-black text-gray-900 my-3">{{ lesson.title }}</h3>
+                        <ul class="space-y-2 text-sm text-gray-700 mb-4">
+                            <li v-for="(pt, i) in lesson.points" :key="i" v-html="'• ' + pt"></li>
+                        </ul>
+                        <div v-if="lesson.formulaBox" class="bg-slate-900 text-emerald-400 font-mono text-xs p-3.5 rounded-xl mb-4" v-html="lesson.formulaBox"></div>
+                    </div>
+                    <button @click="markLessonComplete(lesson.id)" :disabled="completedLessons.includes(lesson.id)" class="w-full py-2.5 rounded-xl font-bold text-xs bg-blue-600 text-white disabled:bg-gray-200 disabled:text-gray-500">
+                        {{ completedLessons.includes(lesson.id) ? '✓ Đã hoàn thành (+20 XP)' : 'Đánh dấu đã học (+20 XP)' }}
+                    </button>
+                </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <!-- Nội dung câu hỏi -->
-                <div class="lg:col-span-8 bg-white rounded-3xl border border-gray-200 shadow-sm p-6 md:p-8">
-                    <div class="flex flex-wrap justify-between items-center gap-4 pb-5 mb-6 border-b border-gray-100">
-                        <div class="flex items-center gap-3">
-                            <span class="bg-blue-600 text-white font-black px-4 py-1.5 rounded-xl text-sm">
-                                Câu {{ currentQuestionIndex + 1 }} / {{ activeQuestions.length }}
-                            </span>
-                            <span class="text-xs font-bold uppercase px-3 py-1 rounded-lg bg-slate-100 text-slate-600">
-                                {{ currentQuestion.type === 'tf' ? 'Đúng / Sai' : 'Trắc nghiệm' }}
-                            </span>
+            <div v-if="learnTab === 'flashcards'" class="max-w-xl mx-auto text-center py-4">
+                <div @click="isCardFlipped = !isCardFlipped" class="perspective h-72 w-full cursor-pointer mb-6">
+                    <div :class="isCardFlipped ? 'rotate-y-180' : ''" class="preserve-3d relative w-full h-full">
+                        <div class="backface-hidden absolute inset-0 bg-gradient-to-br from-indigo-600 to-blue-700 text-white rounded-3xl p-8 shadow-xl flex flex-col items-center justify-center">
+                            <span class="bg-white/20 text-xs font-black px-3 py-1 rounded-full mb-4">Tin học {{ flashcards[currentCardIdx].grade }}</span>
+                            <h3 class="text-3xl font-black">{{ flashcards[currentCardIdx].term }}</h3>
+                            <span class="text-xs text-blue-200 mt-6">👆 Bấm để lật xem định nghĩa</span>
                         </div>
-                        <button @click="toggleFlag(currentQuestionIndex)" 
-                                :class="flaggedQuestions.includes(currentQuestionIndex) ? 'bg-amber-100 text-amber-700 border-amber-300' : 'bg-gray-50 text-gray-500 border-gray-200'"
-                                class="px-3.5 py-1.5 rounded-xl border text-xs font-bold transition">
-                            {{ flaggedQuestions.includes(currentQuestionIndex) ? '🚩 Đã cắm cờ' : '🏳️ Cắm cờ xem lại' }}
-                        </button>
+                        <div class="backface-hidden rotate-y-180 absolute inset-0 bg-white border-2 border-indigo-200 text-gray-800 rounded-3xl p-8 shadow-xl flex flex-col items-center justify-center">
+                            <p class="text-base font-medium leading-relaxed">{{ flashcards[currentCardIdx].definition }}</p>
+                        </div>
                     </div>
+                </div>
+                <div class="flex justify-center gap-4">
+                    <button @click="prevCard" class="px-5 py-2.5 rounded-xl bg-white border font-bold text-sm">← Trước</button>
+                    <button @click="nextCard" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">Tiếp →</button>
+                </div>
+            </div>
+        </main>
 
-                    <div class="text-lg md:text-xl font-bold text-gray-900 leading-relaxed mb-8" v-html="currentQuestion.text"></div>
+        <!-- SECTION 2: THỰC HÀNH LAB -->
+        <main v-if="activeSection === 'practice'" class="max-w-7xl mx-auto px-4 md:px-8 py-8 animate-fadeIn">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-black text-gray-900">💻 Phòng Thực Hành Tương Tác</h2>
+                <div class="flex gap-2">
+                    <button @click="labTab = 'excel'" :class="labTab === 'excel' ? 'bg-emerald-600 text-white' : 'bg-white border'" class="px-4 py-2 rounded-xl text-xs font-black">📊 Lab Excel</button>
+                    <button @click="labTab = 'folder'" :class="labTab === 'folder' ? 'bg-blue-600 text-white' : 'bg-white border'" class="px-4 py-2 rounded-xl text-xs font-black">📁 Lab Thư mục</button>
+                </div>
+            </div>
 
-                    <div class="space-y-3.5">
-                        <div v-for="(opt, oIdx) in currentQuestion.displayOptions" :key="oIdx"
-                             @click="selectAnswer(currentQuestionIndex, opt.originalIndex)"
-                             :class="userAnswers[currentQuestionIndex] === opt.originalIndex ? 'border-blue-600 bg-blue-50/70 shadow-md' : 'border-gray-200 hover:border-blue-300 hover:bg-slate-50'"
-                             class="p-4 rounded-2xl border-2 cursor-pointer transition flex items-center gap-4">
-                            <div :class="userAnswers[currentQuestionIndex] === opt.originalIndex ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300'"
-                                 class="w-10 h-10 rounded-full border-2 flex items-center justify-center font-black text-base shrink-0">
-                                {{ String.fromCharCode(65 + oIdx) }}
+            <div v-if="labTab === 'excel'" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-7 bg-white rounded-3xl border p-6 shadow-sm">
+                    <table class="w-full text-sm border-collapse border border-gray-300">
+                        <thead>
+                            <tr class="bg-gray-100 text-xs font-mono">
+                                <th class="border p-2"></th>
+                                <th class="border p-2">A (Khoản chi)</th>
+                                <th class="border p-2">B (Nhóm)</th>
+                                <th class="border p-2">C (Số tiền)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="(row, rIdx) in excelData" :key="rIdx">
+                                <td class="border bg-gray-50 text-center font-mono text-xs">{{ rIdx + 2 }}</td>
+                                <td class="border p-2.5">{{ row.item }}</td>
+                                <td class="border p-2.5">{{ row.group }}</td>
+                                <td class="border p-2.5 text-right font-mono font-bold">{{ row.amount }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="lg:col-span-5 space-y-4">
+                    <div v-for="(task, tIdx) in excelTasks" :key="tIdx" class="bg-white rounded-3xl border p-5 shadow-sm">
+                        <p class="text-sm font-bold text-gray-800 mb-3">{{ tIdx + 1 }}. {{ task.prompt }}</p>
+                        <div class="flex gap-2">
+                            <input v-model="task.userInput" @keyup.enter="checkExcelTask(tIdx)" type="text" placeholder="=SUM(C2:C6)" class="flex-1 px-3 py-2 rounded-xl border font-mono text-xs">
+                            <button @click="checkExcelTask(tIdx)" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-bold">Chạy</button>
+                        </div>
+                        <p v-if="task.feedback" :class="task.solved ? 'text-emerald-600' : 'text-red-600'" class="text-xs font-bold mt-2">{{ task.feedback }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div v-if="labTab === 'folder'" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-5 bg-white rounded-3xl border p-6 shadow-sm">
+                    <h3 class="text-lg font-black mb-2">🎯 Tạo cấu trúc thư mục DuLich</h3>
+                    <p class="text-xs text-gray-600 mb-4">Tạo <code>DuLich/MienBac/HaNoi</code> và <code>DuLich/MienNam/DaLat</code>.</p>
+                    <button @click="verifyFolderTree" class="w-full py-3 rounded-xl bg-blue-600 text-white font-black text-xs">✓ Kiểm tra cấu trúc (+40 XP)</button>
+                </div>
+                <div class="lg:col-span-7 bg-white rounded-3xl border p-6 shadow-sm">
+                    <div class="flex gap-2 mb-4">
+                        <select v-model="selectedParentFolder" class="px-3 py-2 rounded-xl border text-xs font-bold">
+                            <option v-for="f in allFolderPaths" :key="f" :value="f">Cha: {{ f }}</option>
+                        </select>
+                        <input v-model="newFolderName" @keyup.enter="createFolder" type="text" placeholder="Tên thư mục..." class="px-3 py-2 rounded-xl border text-xs flex-1">
+                        <button @click="createFolder" class="bg-gray-900 text-white px-4 py-2 rounded-xl text-xs font-bold">+ Tạo</button>
+                    </div>
+                    <div class="bg-slate-900 text-slate-100 p-5 rounded-2xl font-mono text-xs space-y-1">
+                        <div v-for="path in allFolderPaths" :key="path" class="flex justify-between">
+                            <span>{{ formatTreeLine(path) }}</span>
+                            <button v-if="path !== 'DuLich'" @click="deleteFolder(path)" class="text-red-400">Xóa</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- SECTION 3: PHÒNG THI TRẮC NGHIỆM GIÁM SÁT -->
+        <div v-if="activeSection === 'quiz'">
+            <!-- Sảnh chọn đề -->
+            <main v-if="examView === 'exam-lobby'" class="max-w-7xl mx-auto px-4 md:px-8 py-8 animate-fadeIn">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                    <div>
+                        <h2 class="text-3xl font-black text-gray-900">📝 Phòng Thi Trực Tuyến Có Giám Sát</h2>
+                        <p class="text-sm text-gray-500 mt-1">Hệ thống giám sát chống gian lận toàn diện & tự động xuất file kết quả khi hoàn thành.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-3 bg-white px-4 py-2.5 rounded-2xl border text-xs font-bold">
+                        <label class="flex items-center gap-1.5"><input type="checkbox" v-model="examConfig.shuffleQuestions"> 🔀 Đảo câu hỏi</label>
+                        <label class="flex items-center gap-1.5"><input type="checkbox" v-model="examConfig.shuffleOptions"> 🎲 Đảo đáp án</label>
+                        <span class="text-red-600">🛡️ Giám sát Tab (Tối đa 3 lần)</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div v-for="exam in exams" :key="exam.id" class="bg-white rounded-3xl border border-gray-200 p-6 shadow-sm hover:shadow-xl transition flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="bg-blue-50 text-blue-700 px-3 py-1 rounded-lg text-xs font-black">Tin học {{ exam.grade }}</span>
+                                <span class="text-xs font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-lg">⏱️ {{ exam.duration }} phút</span>
                             </div>
-                            <div class="text-base font-medium text-gray-800" v-html="opt.text"></div>
+                            <h3 class="text-xl font-extrabold text-gray-800 mb-2">{{ exam.title }}</h3>
+                            <p class="text-xs text-gray-500 mb-6">{{ exam.description }}</p>
                         </div>
-                    </div>
-
-                    <div class="flex justify-between items-center mt-10 pt-6 border-t border-gray-100">
-                        <button @click="prevQuestion" :disabled="currentQuestionIndex === 0" class="px-5 py-3 rounded-xl font-bold text-sm bg-gray-100 text-gray-700 disabled:opacity-40">← Câu trước</button>
-                        <button v-if="currentQuestionIndex < activeQuestions.length - 1" @click="nextQuestion" class="px-6 py-3 rounded-xl font-bold text-sm bg-blue-600 text-white hover:bg-blue-700">Câu tiếp theo →</button>
-                        <button v-else @click="confirmSubmitExam" class="px-6 py-3 rounded-xl font-bold text-sm bg-emerald-600 text-white hover:bg-emerald-700">✓ Hoàn thành & Nộp bài</button>
+                        <div class="pt-4 border-t flex justify-between items-center">
+                            <span class="text-xs font-bold text-gray-600">📝 {{ exam.questions.length }} câu</span>
+                            <button @click="openStartModal(exam)" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-md">Bắt đầu thi →</button>
+                        </div>
                     </div>
                 </div>
+            </main>
 
-                <!-- Đồng hồ & Bảng câu hỏi -->
-                <div class="lg:col-span-4 space-y-6 sticky top-24">
-                    <div class="bg-white rounded-3xl border border-gray-200 shadow-sm p-6 text-center">
-                        <span class="text-xs font-black uppercase tracking-widest text-gray-400 block mb-2">Thời gian còn lại</span>
-                        <div :class="timeRemaining <= 60 ? 'text-red-600 animate-pulse' : 'text-gray-900'" class="text-4xl font-black font-mono">
-                            {{ formattedTime }}
-                        </div>
-                        <div class="w-full bg-gray-100 h-2 rounded-full mt-4 overflow-hidden">
-                            <div class="h-full transition-all duration-1000" :class="timeRemaining <= 60 ? 'bg-red-500' : 'bg-blue-600'" :style="{ width: (timeRemaining / (currentExam.duration * 60) * 100) + '%' }"></div>
-                        </div>
+            <!-- Modal Quy chế -->
+            <div v-if="showRulesModal" class="fixed inset-0 z-[150] bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+                <div class="bg-white rounded-3xl max-w-lg w-full p-8 shadow-2xl">
+                    <div class="text-3xl mb-3">🛡️</div>
+                    <h3 class="text-2xl font-black text-gray-900 mb-2">Cam Kết Quy Chế Phòng Thi</h3>
+                    <p class="text-xs text-gray-500 mb-4">Thí sinh: <strong>{{ currentUser.fullName }}</strong> ({{ currentUser.className }})</p>
+                    <ul class="space-y-2 text-xs text-gray-700 bg-slate-50 p-4 rounded-2xl border mb-6 leading-relaxed">
+                        <li>• Hệ thống ghi nhận thời gian thực mọi hành vi chuyển tab, thu nhỏ trình duyệt hoặc mở ứng dụng khác.</li>
+                        <li>• Vi phạm quá <strong>3 lần</strong> hệ thống tự động khóa bài, thu bài và gửi báo cáo vi phạm cho giáo viên.</li>
+                        <li>• Khóa chuột phải, bôi đen văn bản và phím tắt sao chép (Ctrl+C, F12).</li>
+                    </ul>
+                    <div class="flex gap-3">
+                        <button @click="showRulesModal = false" class="flex-1 py-3 rounded-xl font-bold text-gray-600 bg-gray-100 text-sm">Hủy</button>
+                        <button @click="startExam" class="flex-1 py-3 rounded-xl font-bold text-white bg-blue-600 text-sm">Đồng ý & Vào thi</button>
                     </div>
+                </div>
+            </div>
 
-                    <div class="bg-white rounded-3xl border border-gray-200 shadow-sm p-6">
-                        <div class="flex justify-between items-center mb-4">
-                            <h4 class="font-extrabold text-gray-800 text-sm">Bảng câu hỏi</h4>
-                            <span class="text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg">Đã làm: {{ answeredCount }}/{{ activeQuestions.length }}</span>
-                        </div>
-                        <div class="grid grid-cols-5 gap-2 mb-6">
-                            <button v-for="(q, idx) in activeQuestions" :key="idx" @click="goToQuestion(idx)" :class="getPaletteButtonClass(idx)" class="h-10 rounded-xl font-bold text-xs relative flex items-center justify-center border">
-                                {{ idx + 1 }}
-                                <span v-if="flaggedQuestions.includes(idx)" class="absolute -top-1 -right-1 text-[10px]">🚩</span>
+            <!-- Giao diện Làm bài thi -->
+            <div v-if="examView === 'taking-exam'" @contextmenu.prevent class="no-select max-w-7xl mx-auto px-4 md:px-8 py-6 animate-fadeIn">
+                <div v-if="tabSwitchCount > 0" class="mb-4 bg-red-600 text-white px-5 py-3 rounded-2xl flex items-center gap-3 shadow-lg animate-pulse text-sm font-bold">
+                    <span class="text-xl">🚨</span>
+                    <span>GIÁM SÁT PHÁT HIỆN VI PHẠM: Bạn đã rời khỏi màn hình thi {{ tabSwitchCount }}/{{ maxTabSwitches }} lần! Nhật ký đã được gửi tới giáo viên.</span>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div class="lg:col-span-8 bg-white rounded-3xl border border-gray-200 p-6 md:p-8 shadow-sm">
+                        <div class="flex justify-between items-center pb-4 mb-6 border-b">
+                            <span class="bg-blue-600 text-white font-black px-4 py-1.5 rounded-xl text-sm">Câu {{ currentQuestionIndex + 1 }} / {{ activeQuestions.length }}</span>
+                            <button @click="toggleFlag(currentQuestionIndex)" :class="flaggedQuestions.includes(currentQuestionIndex) ? 'bg-amber-100 text-amber-700 border-amber-300' : 'bg-gray-50 text-gray-500'" class="px-3.5 py-1.5 rounded-xl border text-xs font-bold">
+                                {{ flaggedQuestions.includes(currentQuestionIndex) ? '🚩 Đã cắm cờ' : '🏳️ Cắm cờ xem lại' }}
                             </button>
                         </div>
-                        <button @click="confirmSubmitExam" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-lg">NỘP BÀI THI</button>
-                    </div>
-                </div>
-            </div>
-        </div>
 
-        <!-- MODAL XÁC NHẬN NỘP BÀI -->
-        <div v-if="showSubmitModal" class="fixed inset-0 z-[150] bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-            <div class="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl text-center">
-                <div class="text-4xl mb-3">📤</div>
-                <h3 class="text-2xl font-black text-gray-900 mb-2">Xác nhận nộp bài?</h3>
-                <p class="text-sm text-gray-600 mb-6">
-                    Bạn đã hoàn thành <strong class="text-blue-600">{{ answeredCount }}/{{ activeQuestions.length }}</strong> câu hỏi.
-                    <span v-if="activeQuestions.length - answeredCount > 0" class="block text-red-600 font-bold mt-2">⚠️ Còn {{ activeQuestions.length - answeredCount }} câu chưa làm!</span>
-                </p>
-                <div class="flex gap-3">
-                    <button @click="showSubmitModal = false" class="flex-1 py-3 rounded-xl font-bold text-gray-600 bg-gray-100">Làm tiếp</button>
-                    <button @click="submitExam('manual')" class="flex-1 py-3 rounded-xl font-bold text-white bg-emerald-600">Nộp bài ngay</button>
-                </div>
-            </div>
-        </div>
+                        <div class="text-lg md:text-xl font-bold text-gray-900 mb-8" v-html="currentQuestion.text"></div>
 
-        <!-- VIEW 3C: KẾT QUẢ BÀI THI -->
-        <main v-if="examView === 'exam-result'" class="max-w-5xl mx-auto px-4 md:px-8 py-8 animate-fadeIn">
-            <div class="bg-white rounded-3xl border border-gray-200 shadow-lg p-8 mb-8 text-center">
-                <span class="inline-block px-4 py-1.5 rounded-full text-xs font-black uppercase mb-3 bg-blue-50 text-blue-700">{{ examResult.submitReason }}</span>
-                <h2 class="text-3xl font-black text-gray-900 mb-1">{{ currentExam.title }}</h2>
-                <p class="text-sm text-gray-500 mb-6">Thí sinh: <strong>{{ studentName }}</strong> • Nhận thưởng <strong>+{{ examResult.earnedXp }} XP</strong></p>
+                        <div class="space-y-3.5">
+                            <div v-for="(opt, oIdx) in currentQuestion.displayOptions" :key="oIdx"
+                                 @click="selectAnswer(currentQuestionIndex, opt.originalIndex)"
+                                 :class="userAnswers[currentQuestionIndex] === opt.originalIndex ? 'border-blue-600 bg-blue-50/70 shadow-md' : 'border-gray-200 hover:border-blue-300'"
+                                 class="p-4 rounded-2xl border-2 cursor-pointer transition flex items-center gap-4">
+                                <div :class="userAnswers[currentQuestionIndex] === opt.originalIndex ? 'bg-blue-600 text-white' : 'bg-white text-gray-600'" class="w-10 h-10 rounded-full border-2 flex items-center justify-center font-black shrink-0">
+                                    {{ String.fromCharCode(65 + oIdx) }}
+                                </div>
+                                <div class="text-base font-medium text-gray-800" v-html="opt.text"></div>
+                            </div>
+                        </div>
 
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-3xl mx-auto mb-8">
-                    <div class="bg-blue-50 p-4 rounded-2xl border border-blue-100">
-                        <span class="text-xs font-bold text-blue-600 block">Điểm số</span>
-                        <span class="text-3xl font-black text-blue-900">{{ examResult.score }}/10</span>
-                    </div>
-                    <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-100">
-                        <span class="text-xs font-bold text-emerald-600 block">Số câu đúng</span>
-                        <span class="text-3xl font-black text-emerald-900">{{ examResult.correctCount }}/{{ activeQuestions.length }}</span>
-                    </div>
-                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                        <span class="text-xs font-bold text-slate-500 block">Thời gian</span>
-                        <span class="text-2xl font-black text-slate-800 mt-1 block">{{ examResult.timeSpent }}</span>
-                    </div>
-                    <div class="bg-amber-50 p-4 rounded-2xl border border-amber-100">
-                        <span class="text-xs font-bold text-amber-600 block">Vi phạm tab</span>
-                        <span class="text-3xl font-black text-amber-900">{{ tabSwitchCount }}</span>
-                    </div>
-                </div>
-
-                <div class="flex justify-center gap-4">
-                    <button @click="retryExam" class="px-6 py-3 rounded-xl font-bold text-sm bg-blue-600 text-white hover:bg-blue-700">🔄 Thi lại đề này</button>
-                    <button @click="examView = 'exam-lobby'" class="px-6 py-3 rounded-xl font-bold text-sm bg-gray-100 text-gray-700 hover:bg-gray-200">📚 Danh sách đề thi</button>
-                </div>
-            </div>
-
-            <h3 class="text-xl font-black text-gray-800 mb-4">📋 Xem lại bài làm & Lời giải chi tiết</h3>
-            <div class="space-y-5">
-                <div v-for="(q, idx) in activeQuestions" :key="idx" class="bg-white rounded-3xl border-2 p-6" :class="userAnswers[idx] === q.correct ? 'border-emerald-200' : 'border-red-200'">
-                    <span class="font-black text-xs px-3 py-1 rounded-lg inline-block mb-3" :class="userAnswers[idx] === q.correct ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'">
-                        Câu {{ idx + 1 }}: {{ userAnswers[idx] === q.correct ? '✓ Chính xác' : (userAnswers[idx] === undefined ? '⚠️ Bỏ trống' : '✕ Sai') }}
-                    </span>
-                    <div class="font-bold text-gray-900 mb-4" v-html="q.text"></div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mb-4">
-                        <div v-for="(opt, oIdx) in q.displayOptions" :key="oIdx" :class="getReviewOptionClass(idx, opt.originalIndex, q.correct)" class="p-3 rounded-xl border text-sm flex items-center gap-2">
-                            <span class="font-black">{{ String.fromCharCode(65 + oIdx) }}.</span>
-                            <span v-html="opt.text"></span>
+                        <div class="flex justify-between items-center mt-10 pt-6 border-t">
+                            <button @click="prevQuestion" :disabled="currentQuestionIndex === 0" class="px-5 py-3 rounded-xl font-bold text-sm bg-gray-100 disabled:opacity-40">← Câu trước</button>
+                            <button v-if="currentQuestionIndex < activeQuestions.length - 1" @click="nextQuestion" class="px-6 py-3 rounded-xl font-bold text-sm bg-blue-600 text-white">Câu tiếp theo →</button>
+                            <button v-else @click="confirmSubmitExam" class="px-6 py-3 rounded-xl font-bold text-sm bg-emerald-600 text-white">✓ Hoàn thành & Nộp bài</button>
                         </div>
                     </div>
-                    <div v-if="q.explanation" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-gray-700 leading-relaxed">
-                        <strong class="text-amber-800 block mb-1">💡 Giải thích:</strong>
-                        <div v-html="q.explanation"></div>
+
+                    <div class="lg:col-span-4 space-y-6 sticky top-24">
+                        <div class="bg-white rounded-3xl border p-6 text-center shadow-sm">
+                            <span class="text-xs font-black uppercase text-gray-400 block mb-1">Thời gian còn lại</span>
+                            <div :class="timeRemaining <= 60 ? 'text-red-600 animate-pulse' : 'text-gray-900'" class="text-4xl font-black font-mono">{{ formattedTime }}</div>
+                        </div>
+                        <div class="bg-white rounded-3xl border p-6 shadow-sm">
+                            <div class="flex justify-between items-center mb-4">
+                                <span class="font-extrabold text-sm">Bảng câu hỏi</span>
+                                <span class="text-xs font-bold text-blue-600">Đã làm: {{ answeredCount }}/{{ activeQuestions.length }}</span>
+                            </div>
+                            <div class="grid grid-cols-5 gap-2 mb-6">
+                                <button v-for="(q, idx) in activeQuestions" :key="idx" @click="goToQuestion(idx)" :class="getPaletteButtonClass(idx)" class="h-10 rounded-xl font-bold text-xs relative flex items-center justify-center border">
+                                    {{ idx + 1 }}
+                                    <span v-if="flaggedQuestions.includes(idx)" class="absolute -top-1 -right-1 text-[10px]">🚩</span>
+                                </button>
+                            </div>
+                            <button @click="confirmSubmitExam" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-lg">NỘP BÀI THI</button>
+                        </div>
                     </div>
+                </div>
+            </div>
+
+            <!-- Modal Xác nhận nộp bài -->
+            <div v-if="showSubmitModal" class="fixed inset-0 z-[150] bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+                <div class="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl text-center">
+                    <div class="text-4xl mb-3">📤</div>
+                    <h3 class="text-2xl font-black mb-2">Xác nhận nộp bài?</h3>
+                    <p class="text-sm text-gray-600 mb-6">Đã trả lời <strong>{{ answeredCount }}/{{ activeQuestions.length }}</strong> câu. Kết quả sẽ được lưu tự động vào hồ sơ của bạn và giáo viên.</p>
+                    <div class="flex gap-3">
+                        <button @click="showSubmitModal = false" class="flex-1 py-3 rounded-xl font-bold bg-gray-100">Làm tiếp</button>
+                        <button @click="submitExam('manual')" class="flex-1 py-3 rounded-xl font-bold text-white bg-emerald-600">Nộp bài ngay</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kết quả bài thi & Xuất file phiếu điểm -->
+            <main v-if="examView === 'exam-result'" class="max-w-5xl mx-auto px-4 md:px-8 py-8 animate-fadeIn">
+                <div class="bg-white rounded-3xl border border-gray-200 shadow-lg p-8 mb-8 text-center">
+                    <span class="inline-block px-4 py-1.5 rounded-full text-xs font-black uppercase mb-3 bg-blue-50 text-blue-700">{{ examResult.submitReason }}</span>
+                    <h2 class="text-3xl font-black text-gray-900 mb-1">{{ currentExam.title }}</h2>
+                    <p class="text-sm text-gray-500 mb-6">Thí sinh: <strong>{{ currentUser.fullName }}</strong> ({{ currentUser.className }}) • Đã đồng bộ kết quả tới Giáo viên</p>
+
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-3xl mx-auto mb-8">
+                        <div class="bg-blue-50 p-4 rounded-2xl border border-blue-100">
+                            <span class="text-xs font-bold text-blue-600 block">Điểm số</span>
+                            <span class="text-3xl font-black text-blue-900">{{ examResult.score }}/10</span>
+                        </div>
+                        <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-100">
+                            <span class="text-xs font-bold text-emerald-600 block">Số câu đúng</span>
+                            <span class="text-3xl font-black text-emerald-900">{{ examResult.correctCount }}/{{ activeQuestions.length }}</span>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                            <span class="text-xs font-bold text-slate-500 block">Thời gian</span>
+                            <span class="text-2xl font-black text-slate-800 mt-1 block">{{ examResult.timeSpent }}</span>
+                        </div>
+                        <div class="bg-amber-50 p-4 rounded-2xl border border-amber-100">
+                            <span class="text-xs font-bold text-amber-600 block">Vi phạm tab</span>
+                            <span class="text-3xl font-black text-amber-900">{{ tabSwitchCount }}</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-3">
+                        <button @click="downloadLatestResultFile" class="px-6 py-3 rounded-xl font-black text-sm bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg flex items-center gap-2">
+                            <span>💾</span> Tải Phiếu Kết Quả Thi (.TXT / .CSV)
+                        </button>
+                        <button @click="examView = 'exam-lobby'" class="px-6 py-3 rounded-xl font-bold text-sm bg-gray-100 text-gray-700 hover:bg-gray-200">📚 Quay lại phòng thi</button>
+                    </div>
+                </div>
+
+                <h3 class="text-xl font-black text-gray-800 mb-4">📋 Xem lại bài làm & Lời giải chi tiết</h3>
+                <div class="space-y-4">
+                    <div v-for="(q, idx) in activeQuestions" :key="idx" class="bg-white rounded-3xl border-2 p-6" :class="userAnswers[idx] === q.correct ? 'border-emerald-200' : 'border-red-200'">
+                        <span class="font-black text-xs px-3 py-1 rounded-lg inline-block mb-3" :class="userAnswers[idx] === q.correct ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'">
+                            Câu {{ idx + 1 }}: {{ userAnswers[idx] === q.correct ? '✓ Chính xác' : '✕ Sai' }}
+                        </span>
+                        <div class="font-bold text-gray-900 mb-3" v-html="q.text"></div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3">
+                            <div v-for="(opt, oIdx) in q.displayOptions" :key="oIdx" :class="getReviewOptionClass(idx, opt.originalIndex, q.correct)" class="p-3 rounded-xl border text-sm">
+                                <strong>{{ String.fromCharCode(65 + oIdx) }}.</strong> <span v-html="opt.text"></span>
+                            </div>
+                        </div>
+                        <div v-if="q.explanation" class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-gray-700" v-html="'<strong>💡 Giải thích:</strong> ' + q.explanation"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- SECTION 4: GIẢI TRÍ & KHÁM PHÁ -->
+        <main v-if="activeSection === 'play'" class="max-w-7xl mx-auto px-4 md:px-8 py-8 animate-fadeIn">
+            <div class="flex flex-wrap justify-between items-center gap-4 mb-8">
+                <h2 class="text-2xl font-black text-gray-900">🎮 Góc Giải Trí & Tư Duy Thuật Toán</h2>
+                <div class="flex flex-wrap gap-2">
+                    <button @click="gameTab = 'binary'" :class="gameTab === 'binary' ? 'bg-purple-600 text-white' : 'bg-white border'" class="px-4 py-2 rounded-xl text-xs font-black">🔢 Tìm kiếm nhị phân</button>
+                    <button @click="gameTab = 'maze'" :class="gameTab === 'maze' ? 'bg-blue-600 text-white' : 'bg-white border'" class="px-4 py-2 rounded-xl text-xs font-black">🤖 Robot mê cung</button>
+                    <button @click="gameTab = 'color'" :class="gameTab === 'color' ? 'bg-pink-600 text-white' : 'bg-white border'" class="px-4 py-2 rounded-xl text-xs font-black">🎨 Pha màu RGB</button>
+                </div>
+            </div>
+
+            <!-- Game Nhị phân -->
+            <div v-if="gameTab === 'binary'" class="max-w-xl mx-auto bg-white rounded-3xl border p-8 text-center shadow-sm">
+                <h3 class="text-2xl font-black mb-2">🔢 Đoán Số Bí Mật (1 - 100)</h3>
+                <p class="text-xs text-gray-500 mb-6">Khoảng gợi ý: <strong>[{{ binaryGame.low }} ... {{ binaryGame.high }}]</strong> • Lượt: {{ binaryGame.attempts }}/7</p>
+                <div v-if="!binaryGame.won && binaryGame.attempts < 7" class="flex max-w-xs mx-auto gap-2 mb-4">
+                    <input v-model.number="binaryGame.guess" @keyup.enter="makeBinaryGuess" type="number" class="flex-1 px-4 py-2.5 rounded-xl border-2 text-center font-black">
+                    <button @click="makeBinaryGuess" class="bg-purple-600 text-white px-5 py-2.5 rounded-xl font-black text-xs">Đoán</button>
+                </div>
+                <p v-if="binaryGame.message" class="p-3 rounded-xl bg-purple-50 text-purple-900 font-bold text-xs mb-4">{{ binaryGame.message }}</p>
+                <button @click="resetBinaryGame" class="px-4 py-2 rounded-xl bg-gray-100 text-xs font-bold">Chơi lại</button>
+            </div>
+
+            <!-- Game Robot -->
+            <div v-if="gameTab === 'maze'" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-6 bg-white rounded-3xl border p-6 flex flex-col items-center">
+                    <div class="grid grid-cols-5 gap-2 bg-slate-100 p-4 rounded-2xl">
+                        <template v-for="(row, r) in mazeGrid" :key="r">
+                            <div v-for="(cell, c) in row" :key="c" :class="cell === 1 ? 'bg-slate-800' : 'bg-white'" class="w-14 h-14 rounded-xl border flex items-center justify-center text-2xl">
+                                <span v-if="robotPos.r === r && robotPos.c === c">{{ robotDirArrow }}</span>
+                                <span v-else-if="r === mazeGoal.r && c === mazeGoal.c">🏁</span>
+                                <span v-else-if="cell === 1">🧱</span>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                <div class="lg:col-span-6 bg-white rounded-3xl border p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex gap-2 mb-4">
+                            <button @click="addRobotCmd('FORWARD')" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">⬆️ Đi thẳng</button>
+                            <button @click="addRobotCmd('LEFT')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">↺ Quay trái</button>
+                            <button @click="addRobotCmd('RIGHT')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">↻ Quay phải</button>
+                        </div>
+                        <div class="bg-slate-50 border rounded-2xl p-4 min-h-[100px] flex flex-wrap gap-2">
+                            <span v-for="(cmd, idx) in robotCommands" :key="idx" @click="robotCommands.splice(idx, 1)" class="px-3 py-1 rounded-lg bg-white border text-xs font-bold cursor-pointer">
+                                {{ idx + 1 }}. {{ cmd }} ✕
+                            </span>
+                        </div>
+                    </div>
+                    <div class="flex gap-3 mt-4">
+                        <button @click="runRobotProgram" class="flex-1 py-3 rounded-xl bg-emerald-600 text-white font-black text-xs">▶️ Chạy chương trình</button>
+                        <button @click="resetRobot" class="px-5 py-3 rounded-xl bg-gray-100 text-xs font-bold">Đặt lại</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Game Pha màu RGB -->
+            <div v-if="gameTab === 'color'" class="max-w-2xl mx-auto bg-white rounded-3xl border p-8">
+                <div class="grid grid-cols-2 gap-6 mb-6 text-center">
+                    <div><div class="h-28 rounded-2xl border mb-2" :style="{ backgroundColor: `rgb(${targetColor.r}, ${targetColor.g}, ${targetColor.b})` }"></div><span class="text-xs font-bold">Màu mẫu</span></div>
+                    <div><div class="h-28 rounded-2xl border mb-2" :style="{ backgroundColor: `rgb(${userColor.r}, ${userColor.g}, ${userColor.b})` }"></div><span class="text-xs font-bold">Màu của bạn</span></div>
+                </div>
+                <div class="space-y-3 mb-6">
+                    <input type="range" min="0" max="255" v-model.number="userColor.r" class="w-full accent-red-600">
+                    <input type="range" min="0" max="255" v-model.number="userColor.g" class="w-full accent-emerald-600">
+                    <input type="range" min="0" max="255" v-model.number="userColor.b" class="w-full accent-blue-600">
+                </div>
+                <div class="flex gap-3">
+                    <button @click="checkColorMatch" class="flex-1 py-3 rounded-xl bg-pink-600 text-white font-black text-xs">Kiểm tra độ khớp</button>
+                    <button @click="newTargetColor" class="px-5 py-3 rounded-xl bg-gray-100 text-xs font-bold">Màu mới</button>
                 </div>
             </div>
         </main>
-    </div>
-
-    <!-- =====================================================================
-         SECTION 4: GIẢI TRÍ & KHÁM PHÁ (MINI-GAMES & ĐỊNH HƯỚNG NGHỀ IT)
-         ===================================================================== -->
-    <main v-if="activeSection === 'play'" class="max-w-7xl mx-auto px-4 md:px-8 py-8 animate-fadeIn">
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-            <div>
-                <h2 class="text-3xl font-black text-gray-900">🎮 Góc Giải Trí & Khám Phá Tư Duy Số</h2>
-                <p class="text-sm text-gray-500 mt-1">Học thông qua trò chơi thuật toán, phòng thí nghiệm màu sắc và khám phá nghề nghiệp tương lai.</p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-                <button @click="gameTab = 'binary'" :class="gameTab === 'binary' ? 'bg-purple-600 text-white shadow-md' : 'bg-white text-gray-600 border'" class="px-4 py-2 rounded-xl text-xs font-black">🔢 Tìm kiếm nhị phân</button>
-                <button @click="gameTab = 'maze'" :class="gameTab === 'maze' ? 'bg-blue-600 text-white shadow-md' : 'bg-white text-gray-600 border'" class="px-4 py-2 rounded-xl text-xs font-black">🤖 Robot mê cung</button>
-                <button @click="gameTab = 'color'" :class="gameTab === 'color' ? 'bg-pink-600 text-white shadow-md' : 'bg-white text-gray-600 border'" class="px-4 py-2 rounded-xl text-xs font-black">🎨 Pha màu RGB</button>
-                <button @click="gameTab = 'career'" :class="gameTab === 'career' ? 'bg-emerald-600 text-white shadow-md' : 'bg-white text-gray-600 border'" class="px-4 py-2 rounded-xl text-xs font-black">🧭 Hướng nghiệp IT</button>
-            </div>
-        </div>
-
-        <!-- GAME 1: TÌM SỐ BÍ MẬT (TÌM KIẾM NHỊ PHÂN) -->
-        <div v-if="gameTab === 'binary'" class="max-w-2xl mx-auto bg-white rounded-3xl border border-gray-200 p-8 shadow-sm text-center">
-            <span class="bg-purple-100 text-purple-700 text-xs font-black px-3 py-1 rounded-full">Thuật toán Tin học 7</span>
-            <h3 class="text-2xl font-black text-gray-900 mt-3 mb-2">🔢 Thử Thách Tìm Kiếm Nhị Phân</h3>
-            <p class="text-sm text-gray-500 mb-6">
-                Hệ thống đã giấu một con số bí mật từ <strong>1 đến 100</strong>. Áp dụng chiến thuật <em>chia đôi khoảng tìm kiếm</em> để tìm ra số đó trong tối đa <strong>7 lượt đoán</strong>!
-            </p>
-
-            <div class="flex justify-center gap-6 mb-6">
-                <div class="bg-slate-50 px-5 py-3 rounded-2xl border">
-                    <span class="text-xs text-gray-400 font-bold block">Khoảng gợi ý</span>
-                    <span class="text-xl font-black text-purple-700">[{{ binaryGame.low }} ... {{ binaryGame.high }}]</span>
-                </div>
-                <div class="bg-slate-50 px-5 py-3 rounded-2xl border">
-                    <span class="text-xs text-gray-400 font-bold block">Lượt đã dùng</span>
-                    <span class="text-xl font-black text-gray-900">{{ binaryGame.attempts }} / 7</span>
-                </div>
-            </div>
-
-            <div v-if="!binaryGame.won && binaryGame.attempts < 7" class="flex max-w-xs mx-auto gap-2 mb-4">
-                <input v-model.number="binaryGame.guess" @keyup.enter="makeBinaryGuess" type="number" min="1" max="100" placeholder="Nhập số..." class="flex-1 px-4 py-3 rounded-xl border-2 border-purple-200 text-center font-black text-lg outline-none focus:border-purple-600">
-                <button @click="makeBinaryGuess" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-xl font-black text-sm">Đoán</button>
-            </div>
-
-            <div v-if="binaryGame.message" class="p-4 rounded-2xl bg-purple-50 text-purple-900 font-bold text-sm mb-4">{{ binaryGame.message }}</div>
-
-            <button @click="resetBinaryGame" class="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs">🔄 Chơi ván mới</button>
-        </div>
-
-        <!-- GAME 2: ROBOT THOÁT KHỎI MÊ CUNG -->
-        <div v-if="gameTab === 'maze'" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-6 bg-white rounded-3xl border border-gray-200 p-6 shadow-sm flex flex-col items-center">
-                <h3 class="text-lg font-black text-gray-900 mb-1">🤖 Lập Trình Robot Về Đích</h3>
-                <p class="text-xs text-gray-500 mb-4">Đưa Robot (🤖) vượt qua tường (⬛) để chạm tới Cờ đích (🏁).</p>
-
-                <div class="grid grid-cols-5 gap-2 bg-slate-100 p-4 rounded-2xl border border-slate-200">
-                    <template v-for="(row, r) in mazeGrid" :key="r">
-                        <div v-for="(cell, c) in row" :key="c"
-                             :class="cell === 1 ? 'bg-slate-800' : (r === mazeGoal.r && c === mazeGoal.c ? 'bg-emerald-100 border-emerald-400' : 'bg-white')"
-                             class="w-14 h-14 rounded-xl border flex items-center justify-center text-2xl shadow-sm">
-                            <span v-if="robotPos.r === r && robotPos.c === c" class="transition-all">{{ robotDirArrow }}</span>
-                            <span v-else-if="r === mazeGoal.r && c === mazeGoal.c">🏁</span>
-                            <span v-else-if="cell === 1">🧱</span>
-                        </div>
-                    </template>
-                </div>
-            </div>
-
-            <div class="lg:col-span-6 bg-white rounded-3xl border border-gray-200 p-6 shadow-sm flex flex-col justify-between">
-                <div>
-                    <h4 class="font-black text-gray-800 text-sm mb-3">1. Chọn khối lệnh lập trình:</h4>
-                    <div class="flex flex-wrap gap-2 mb-5">
-                        <button @click="addRobotCmd('FORWARD')" class="px-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700">⬆️ Đi thẳng 1 bước</button>
-                        <button @click="addRobotCmd('LEFT')" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs hover:bg-indigo-700">↺ Quay trái 90°</button>
-                        <button @click="addRobotCmd('RIGHT')" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs hover:bg-indigo-700">↻ Quay phải 90°</button>
-                    </div>
-
-                    <h4 class="font-black text-gray-800 text-sm mb-2">2. Chương trình của em ({{ robotCommands.length }} lệnh):</h4>
-                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 min-h-[120px] flex flex-wrap gap-2 content-start mb-4">
-                        <span v-if="robotCommands.length === 0" class="text-xs text-gray-400 italic">Chưa có lệnh nào. Hãy bấm các nút phía trên...</span>
-                        <span v-for="(cmd, idx) in robotCommands" :key="idx" @click="robotCommands.splice(idx, 1)"
-                              class="px-3 py-1.5 rounded-lg bg-white border border-gray-300 text-xs font-bold cursor-pointer hover:bg-red-50 hover:border-red-300">
-                            {{ idx + 1 }}. {{ cmd === 'FORWARD' ? '⬆️ Đi thẳng' : (cmd === 'LEFT' ? '↺ Quay trái' : '↻ Quay phải') }} ✕
-                        </span>
-                    </div>
-                </div>
-
-                <div class="flex gap-3">
-                    <button @click="runRobotProgram" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md">▶️ Chạy chương trình</button>
-                    <button @click="resetRobot" class="px-5 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs">Đặt lại</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- GAME 3: PHÒNG PHA MÀU KỸ THUẬT SỐ RGB -->
-        <div v-if="gameTab === 'color'" class="max-w-3xl mx-auto bg-white rounded-3xl border border-gray-200 p-8 shadow-sm">
-            <div class="text-center mb-6">
-                <span class="bg-pink-100 text-pink-700 text-xs font-black px-3 py-1 rounded-full">Mô phỏng TryColors • Tin học 9</span>
-                <h3 class="text-2xl font-black text-gray-900 mt-2">🎨 Phòng Thí Nghiệm Pha Màu Kỹ Thuật Số (RGB)</h3>
-                <p class="text-xs text-gray-500 mt-1">Điều chỉnh 3 kênh màu cơ bản Đỏ (Red), Xanh lá (Green), Xanh dương (Blue) để khớp với màu mục tiêu.</p>
-            </div>
-
-            <div class="grid grid-cols-2 gap-6 mb-6">
-                <div class="text-center">
-                    <div class="h-32 rounded-2xl shadow-inner border mb-2" :style="{ backgroundColor: `rgb(${targetColor.r}, ${targetColor.g}, ${targetColor.b})` }"></div>
-                    <span class="text-xs font-black text-gray-700">🎯 Màu mục tiêu</span>
-                </div>
-                <div class="text-center">
-                    <div class="h-32 rounded-2xl shadow-inner border mb-2 transition-colors" :style="{ backgroundColor: `rgb(${userColor.r}, ${userColor.g}, ${userColor.b})` }"></div>
-                    <span class="text-xs font-black text-gray-700">🖌️ Màu của bạn: RGB({{ userColor.r }}, {{ userColor.g }}, {{ userColor.b }})</span>
-                </div>
-            </div>
-
-            <div class="space-y-4 mb-6">
-                <div>
-                    <div class="flex justify-between text-xs font-bold text-red-600 mb-1"><span>Red (Đỏ)</span><span>{{ userColor.r }}</span></div>
-                    <input type="range" min="0" max="255" v-model.number="userColor.r" class="w-full accent-red-600">
-                </div>
-                <div>
-                    <div class="flex justify-between text-xs font-bold text-emerald-600 mb-1"><span>Green (Xanh lá)</span><span>{{ userColor.g }}</span></div>
-                    <input type="range" min="0" max="255" v-model.number="userColor.g" class="w-full accent-emerald-600">
-                </div>
-                <div>
-                    <div class="flex justify-between text-xs font-bold text-blue-600 mb-1"><span>Blue (Xanh dương)</span><span>{{ userColor.b }}</span></div>
-                    <input type="range" min="0" max="255" v-model.number="userColor.b" class="w-full accent-blue-600">
-                </div>
-            </div>
-
-            <div class="flex gap-3">
-                <button @click="checkColorMatch" class="flex-1 py-3 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-black text-xs shadow-md">✨ Kiểm tra độ chính xác</button>
-                <button @click="newTargetColor" class="px-5 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs">Đổi màu mới</button>
-            </div>
-        </div>
-
-        <!-- GAME 4: TRẮC NGHIỆM ĐỊNH HƯỚNG NGHỀ NGHIỆP IT (TIN HỌC 9) -->
-        <div v-if="gameTab === 'career'" class="max-w-2xl mx-auto bg-white rounded-3xl border border-gray-200 p-8 shadow-sm">
-            <span class="bg-emerald-100 text-emerald-700 text-xs font-black px-3 py-1 rounded-full">Chủ đề 6 • Tin học 9</span>
-            <h3 class="text-2xl font-black text-gray-900 mt-2 mb-2">🧭 Khám Phá Nhóm Ngành Tin Học Phù Hợp</h3>
-            <p class="text-xs text-gray-500 mb-6">Trả lời 3 câu hỏi nhanh để xem bạn phù hợp với định hướng <strong>Khoa học máy tính</strong> hay <strong>Tin học ứng dụng</strong>.</p>
-
-            <div class="space-y-5 mb-6">
-                <div v-for="(cq, idx) in careerQuestions" :key="idx" class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                    <p class="text-sm font-bold text-gray-800 mb-3">{{ idx + 1 }}. {{ cq.q }}</p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <button @click="careerAnswers[idx] = 'cs'" :class="careerAnswers[idx] === 'cs' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-200'" class="p-3 rounded-xl border text-xs font-bold text-left transition">
-                            {{ cq.csOption }}
-                        </button>
-                        <button @click="careerAnswers[idx] = 'app'" :class="careerAnswers[idx] === 'app' ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-700 border-gray-200'" class="p-3 rounded-xl border text-xs font-bold text-left transition">
-                            {{ cq.appOption }}
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <button @click="evaluateCareer" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-md">Xem kết quả định hướng</button>
-
-            <div v-if="careerResult" class="mt-6 p-5 rounded-2xl bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200">
-                <h4 class="text-base font-black text-gray-900 mb-1">{{ careerResult.title }}</h4>
-                <p class="text-xs text-gray-700 leading-relaxed">{{ careerResult.desc }}</p>
-            </div>
-        </div>
-    </main>
+    </template>
 </div>
 
 <script>
@@ -759,218 +810,50 @@ const { createApp } = Vue;
 
 const LESSONS_DATA = [
     {
-        id: 'l7-1',
-        grade: '7',
-        topic: 'Chủ đề 1',
-        title: 'Thiết bị vào – ra và Phần mềm máy tính',
+        id: 'l7-1', grade: '7', topic: 'Chủ đề 1', title: 'Thiết bị vào – ra và Phần mềm máy tính',
         points: [
             '<strong>Thiết bị vào:</strong> Bàn phím, chuột, micro, máy quét dùng để đưa thông tin vào máy tính.',
             '<strong>Thiết bị ra:</strong> Màn hình, loa, máy in, máy chiếu xuất thông tin ra cho con người.',
-            '<strong>Thiết bị lưỡng tính:</strong> Màn hình cảm ứng, loa thông minh vừa nhận lệnh vừa xuất thông tin.',
-            '<strong>Phần mềm:</strong> Phân biệt Hệ điều hành (Windows, macOS, Android, iOS) và Phần mềm ứng dụng (Word, Excel, Scratch).'
+            '<strong>Thiết bị lưỡng tính:</strong> Màn hình cảm ứng, loa thông minh.'
         ],
-        formulaBox: 'Định dạng tệp phổ biến: .docx (Văn bản) | .xlsx (Bảng tính) | .exe (Chương trình) | .sb3 (Scratch)'
+        formulaBox: 'Định dạng tệp: .docx (Văn bản) | .xlsx (Bảng tính) | .exe (Chương trình)'
     },
     {
-        id: 'l7-4',
-        grade: '7',
-        topic: 'Chủ đề 4',
-        title: 'Bảng tính điện tử Excel & Các hàm cơ bản',
+        id: 'l9-4', grade: '9', topic: 'Chủ đề 4', title: 'Bảng tính nâng cao: COUNTIF, SUMIF, IF',
         points: [
-            'Địa chỉ ô gồm tên cột và tên hàng (VD: <code>B4</code>). Địa chỉ vùng có dạng <code>B4:E11</code>.',
-            'Công thức luôn bắt đầu bằng dấu <code>=</code>. Kí hiệu phép toán: <code>+</code>, <code>-</code>, <code>*</code> (nhân), <code>/</code> (chia), <code>^</code> (lũy thừa).',
-            'Địa chỉ tương đối tự động thay đổi khi sao chép công thức; địa chỉ tuyệt đối (<code>$B$4</code>) giữ nguyên cố định.'
+            '<strong>Data Validation:</strong> Xác thực và ràng buộc dữ liệu nhập vào ô.',
+            '<strong>COUNTIF & SUMIF:</strong> Đếm và tính tổng các ô thỏa mãn điều kiện.'
         ],
-        formulaBox: '=SUM(B2:B10) | =AVERAGE(B2:B10) | =MAX(B2:B10) | =MIN(B2:B10) | =COUNT(B2:B10)'
-    },
-    {
-        id: 'l9-2',
-        grade: '9',
-        topic: 'Chủ đề 2 & 3',
-        title: 'Chất lượng thông tin & Pháp lý trong môi trường số',
-        points: [
-            '<strong>4 tiêu chí đánh giá chất lượng thông tin:</strong> Tính mới, Tính chính xác, Tính đầy đủ, Tính sử dụng được.',
-            'Tuân thủ Luật An ninh mạng (2018) và Luật CNTT: Không phát tán tin giả, không xâm phạm đời tư và bản quyền số.'
-        ],
-        formulaBox: 'Ghi nhớ 4 tiêu chí: Mới – Chính xác – Đầy đủ – Sử dụng được'
-    },
-    {
-        id: 'l9-4',
-        grade: '9',
-        topic: 'Chủ đề 4',
-        title: 'Bảng tính nâng cao: Data Validation, COUNTIF, SUMIF, IF',
-        points: [
-            '<strong>Data Validation:</strong> Ràng buộc dữ liệu nhập vào ô (tạo danh sách thả xuống List, giới hạn số).',
-            '<strong>COUNTIF:</strong> Đếm số ô thỏa mãn điều kiện. Hỗ trợ kí tự đại diện <code>*</code> (chuỗi bất kì) và <code>?</code> (1 kí tự).',
-            '<strong>SUMIF & IF:</strong> Tính tổng có điều kiện và kiểm tra biểu thức logic rẽ nhánh.'
-        ],
-        formulaBox: '=COUNTIF(B2:B10, "K*")\n=SUMIF(B2:B10, "Cần thiết", C2:C10)\n=IF(D2>500000, "Vượt mức", "Hợp lý")'
+        formulaBox: '=COUNTIF(B2:B10, "K*") | =SUMIF(B2:B10, "Cần thiết", C2:C10)'
     }
 ];
 
 const FLASHCARDS_DATA = [
-    { grade: '7', term: 'Hệ điều hành (OS)', definition: 'Phần mềm hệ thống quản lí và điều khiển toàn bộ hoạt động của phần cứng và phần mềm ứng dụng trên máy tính.' },
-    { grade: '7', term: 'Tìm kiếm nhị phân', definition: 'Thuật toán tìm kiếm trên danh sách đã sắp xếp bằng cách liên tục chia đôi khoảng tìm kiếm ở mỗi bước.' },
-    { grade: '7', term: 'Sắp xếp nổi bọt', definition: 'Thuật toán sắp xếp bằng cách so sánh từng cặp phần tử liền kề và đổi chỗ nếu chúng đứng sai thứ tự.' },
-    { grade: '9', term: 'Data Validation', definition: 'Công cụ xác thực dữ liệu trong Excel giúp kiểm soát loại dữ liệu hoặc giá trị hợp lệ được phép nhập vào ô.' },
-    { grade: '9', term: 'Phần mềm mô phỏng', definition: 'Phần mềm tái hiện các hiện tượng, thí nghiệm thực tế trên máy tính giúp học tập an toàn và trực quan (như PhET, GeoGebra).' },
-    { grade: '9', term: 'Bài toán tin học', definition: 'Nhiệm vụ có thể giao cho máy tính thực hiện, được xác định rõ ràng bởi Đầu vào (Input) và Đầu ra (Output).' }
+    { grade: '7', term: 'Hệ điều hành (OS)', definition: 'Phần mềm hệ thống quản lí và điều khiển toàn bộ hoạt động của phần cứng và phần mềm ứng dụng.' },
+    { grade: '7', term: 'Tìm kiếm nhị phân', definition: 'Thuật toán tìm kiếm trên danh sách đã sắp xếp bằng cách liên tục chia đôi khoảng tìm kiếm.' },
+    { grade: '9', term: 'Data Validation', definition: 'Công cụ xác thực dữ liệu trong Excel giúp kiểm soát giá trị hợp lệ được phép nhập vào ô.' }
 ];
 
-const EXAM_BANK = [
+const DEFAULT_EXAMS = [
     {
-        id: 'tin7-hk1',
-        grade: '7',
-        title: 'Tin học 7 - Máy tính, Mạng xã hội & Bảng tính Excel',
-        description: 'Kiểm tra kiến thức Chủ đề 1, 2, 3, 4: Thiết bị vào-ra, hệ điều hành, ứng xử mạng và công thức/hàm cơ bản trong Excel.',
+        id: 'tin7-hk1', grade: '7', title: 'Tin học 7 - Máy tính & Bảng tính Excel',
+        description: 'Kiểm tra kiến thức Chủ đề 1, 2, 3, 4: Thiết bị vào-ra, hệ điều hành và hàm cơ bản trong Excel.',
         duration: 15,
         questions: [
-            {
-                type: 'mc',
-                text: 'Thiết bị nào sau đây vừa là thiết bị vào, vừa là thiết bị ra của máy tính?',
-                options: ['Chuột máy tính', 'Màn hình cảm ứng', 'Máy in laser', 'Bàn phím cơ'],
-                correct: 1,
-                explanation: 'Màn hình cảm ứng vừa hiển thị thông tin (thiết bị ra) vừa tiếp nhận thao tác chạm của người dùng (thiết bị vào).'
-            },
-            {
-                type: 'mc',
-                text: 'Tệp tin có phần mở rộng là <code>.exe</code> thuộc loại tệp nào?',
-                options: ['Tệp văn bản Word', 'Tệp chương trình máy tính', 'Tệp hình ảnh', 'Tệp âm thanh'],
-                correct: 1,
-                explanation: 'Phần mở rộng .exe (Executable) là tệp thực thi chương trình trên hệ điều hành Windows.'
-            },
-            {
-                type: 'mc',
-                text: 'Trong phần mềm bảng tính Excel, kí hiệu nào được dùng để biểu diễn phép lũy thừa và phép nhân?',
-                options: ['^ và *', '** và x', '^ và x', '# và *'],
-                correct: 0,
-                explanation: 'Trong Excel, dấu mũ (^) dùng cho phép lũy thừa (ví dụ: =2^3) và dấu sao (*) dùng cho phép nhân.'
-            },
-            {
-                type: 'mc',
-                text: 'Kết quả của công thức <code>=SUM(2, 4, "Tin học", 6)</code> trong Excel là bao nhiêu?',
-                options: ['12', 'Lỗi #VALUE!', '0', '13'],
-                correct: 0,
-                explanation: 'Hàm SUM tự động bỏ qua các giá trị dạng văn bản ("Tin học") và chỉ tính tổng các số: 2 + 4 + 6 = 12.'
-            },
-            {
-                type: 'mc',
-                text: 'Thuật toán tìm kiếm nhị phân chỉ thực hiện được khi danh sách dữ liệu thỏa mãn điều kiện nào?',
-                options: [
-                    'Danh sách có ít hơn 10 phần tử',
-                    'Danh sách chỉ chứa các số nguyên dương',
-                    'Danh sách đã được sắp xếp theo thứ tự (tăng dần hoặc giảm dần)',
-                    'Danh sách không có phần tử trùng lặp'
-                ],
-                correct: 2,
-                explanation: 'Tìm kiếm nhị phân chia đôi khoảng tìm kiếm ở mỗi bước nên bắt buộc danh sách phải được sắp xếp trước.'
-            },
-            {
-                type: 'tf',
-                text: 'Khẳng định sau Đúng hay Sai: <em>"Khi sao chép công thức chứa địa chỉ tương đối (ví dụ: =B2+C2) sang vị trí mới, địa chỉ ô trong công thức sẽ tự động thay đổi theo vị trí tương ứng."</em>',
-                options: ['Đúng', 'Sai'],
-                correct: 0,
-                explanation: 'Đúng. Địa chỉ tương đối tự động cập nhật hàng/cột khi sao chép công thức.'
-            }
+            { type: 'mc', text: 'Thiết bị nào sau đây vừa là thiết bị vào, vừa là thiết bị ra?', options: ['Chuột máy tính', 'Màn hình cảm ứng', 'Máy in laser', 'Bàn phím cơ'], correct: 1, explanation: 'Màn hình cảm ứng vừa hiển thị thông tin vừa tiếp nhận thao tác chạm.' },
+            { type: 'mc', text: 'Tệp tin có phần mở rộng <code>.exe</code> thuộc loại tệp nào?', options: ['Tệp văn bản', 'Tệp chương trình máy tính', 'Tệp hình ảnh', 'Tệp âm thanh'], correct: 1, explanation: '.exe là tệp thực thi chương trình trên Windows.' },
+            { type: 'mc', text: 'Kết quả của công thức <code>=SUM(2, 4, "Tin học", 6)</code> là bao nhiêu?', options: ['12', 'Lỗi #VALUE!', '0', '13'], correct: 0, explanation: 'Hàm SUM bỏ qua văn bản và cộng các số: 2 + 4 + 6 = 12.' },
+            { type: 'tf', text: 'Khẳng định sau Đúng hay Sai: <em>"Thuật toán tìm kiếm nhị phân chỉ thực hiện được trên danh sách đã sắp xếp."</em>', options: ['Đúng', 'Sai'], correct: 0, explanation: 'Đúng. Danh sách bắt buộc phải sắp xếp trước.' }
         ]
     },
     {
-        id: 'tin9-gk1',
-        grade: '9',
-        title: 'Tin học 9 - Thế giới số, Chất lượng thông tin & Excel nâng cao',
-        description: 'Đánh giá năng lực Tin học 9: 4 tiêu chí chất lượng thông tin, pháp lý số, Data Validation và hàm COUNTIF, SUMIF, IF.',
+        id: 'tin9-gk1', grade: '9', title: 'Tin học 9 - Chất lượng thông tin & Excel nâng cao',
+        description: 'Đánh giá năng lực Tin học 9: 4 tiêu chí chất lượng thông tin, Data Validation và hàm COUNTIF, SUMIF, IF.',
         duration: 20,
         questions: [
-            {
-                type: 'mc',
-                text: 'Đâu là 4 tiêu chí quan trọng dùng để đánh giá chất lượng thông tin?',
-                options: [
-                    'Tính mới, tính chính xác, tính đầy đủ, tính sử dụng được',
-                    'Tính bảo mật, tính giải trí, tính ngắn gọn, tính lan truyền',
-                    'Tính miễn phí, tính tốc độ, tính đa dạng, tính thẩm mỹ',
-                    'Tính công khai, tính ẩn danh, tính thời sự, tính phổ biến'
-                ],
-                correct: 0,
-                explanation: 'Chất lượng thông tin được đánh giá qua 4 tiêu chí: Tính mới, tính chính xác, tính đầy đủ và tính sử dụng được.'
-            },
-            {
-                type: 'mc',
-                text: 'Trong Excel, công thức <code>=COUNTIF(B2:B10, "K*")</code> thực hiện yêu cầu gì?',
-                options: [
-                    'Tính tổng các ô có chứa chữ K trong vùng B2:B10',
-                    'Đếm số ô trong vùng B2:B10 có giá trị bắt đầu bằng chữ cái K',
-                    'Đếm số ô có đúng 1 kí tự K trong vùng B2:B10',
-                    'Tìm vị trí của chữ K đầu tiên trong vùng B2:B10'
-                ],
-                correct: 1,
-                explanation: 'Kí tự đại diện dấu sao (*) thay thế cho chuỗi kí tự bất kì, nên "K*" khớp với mọi chuỗi bắt đầu bằng chữ K.'
-            },
-            {
-                type: 'mc',
-                text: 'Cú pháp nào dưới đây viết ĐÚNG cho hàm tính tổng có điều kiện <code>SUMIF</code> trong Excel?',
-                options: [
-                    '=SUMIF(C2:C10, ">500000", D2:D10)',
-                    '=SUMIF(C2:C10, >500000, D2:D10)',
-                    '=SUMIF(">500000", C2:C10, D2:D10)',
-                    '=SUMIF(D2:D10, C2:C10, ">500000")'
-                ],
-                correct: 0,
-                explanation: 'Cú pháp chuẩn: =SUMIF(range, criteria, [sum_range]). Điều kiện so sánh phải đặt trong cặp dấu nháy kép.'
-            },
-            {
-                type: 'mc',
-                text: 'Để tham chiếu đến ô <code>E5</code> nằm ở trang tính có tên là <code>TongHop</code> từ một trang tính khác, ta viết thế nào?',
-                options: ['=TongHop!E5', '=TongHop.E5', '=TongHop:E5', '=TongHop#E5'],
-                correct: 0,
-                explanation: 'Dấu chấm than (!) được dùng để ngăn cách tên trang tính và địa chỉ ô tham chiếu.'
-            },
-            {
-                type: 'tf',
-                text: 'Khẳng định sau Đúng hay Sai: <em>"Trong hàm =IF(logical_test, value_if_true, value_if_false), tham số value_if_true sẽ được trả về nếu điều kiện logical_test cho kết quả SAI."</em>',
-                options: ['Đúng', 'Sai'],
-                correct: 1,
-                explanation: 'Sai. Tham số thứ hai (value_if_true) trả về khi điều kiện ĐÚNG; tham số thứ ba mới trả về khi điều kiện SAI.'
-            }
-        ]
-    },
-    {
-        id: 'tin7-9-algo',
-        grade: '9',
-        title: 'Chuyên đề Thuật toán & Giải quyết vấn đề (Tin 7 & 9)',
-        description: 'Ôn luyện tư duy thuật toán: Sắp xếp chọn, sắp xếp nổi bọt, tìm kiếm nhị phân và quy trình giao bài toán cho máy tính.',
-        duration: 10,
-        questions: [
-            {
-                type: 'mc',
-                text: 'Cho dãy số đã sắp xếp: <code>[3, 8, 12, 19, 25, 31, 40]</code>. Dùng tìm kiếm nhị phân để tìm số <code>19</code>, phần tử đầu tiên được so sánh là số nào?',
-                options: ['3', '19', '25', '12'],
-                correct: 1,
-                explanation: 'Dãy có 7 phần tử (chỉ số 0 đến 6). Phần tử ở giữa là chỉ số (0+6)/2 = 3, tức là số 19.'
-            },
-            {
-                type: 'mc',
-                text: 'Thứ tự 4 bước giao một bài toán cho máy tính giải quyết là gì?',
-                options: [
-                    'Xác định bài toán → Xây dựng thuật toán → Cài đặt chương trình → Gỡ lỗi và kiểm thử',
-                    'Cài đặt chương trình → Xác định bài toán → Gỡ lỗi → Xây dựng thuật toán',
-                    'Xây dựng thuật toán → Gỡ lỗi → Xác định bài toán → Cài đặt chương trình',
-                    'Xác định bài toán → Cài đặt chương trình → Xây dựng thuật toán → Gỡ lỗi'
-                ],
-                correct: 0,
-                explanation: 'Quy trình chuẩn gồm 4 bước: Xác định bài toán → Xây dựng thuật toán → Cài đặt chương trình → Gỡ lỗi và kiểm thử.'
-            },
-            {
-                type: 'mc',
-                text: 'Cho biểu thức toán học $S = \frac{a^2 + b^2}{2}$. Khi biểu diễn trong chương trình, phép toán nào được thực hiện trước tiên?',
-                options: [
-                    'Phép chia cho 2',
-                    'Phép cộng tổng hai bình phương',
-                    'Tính lũy thừa $a^2$ và $b^2$',
-                    'Thực hiện từ phải sang trái'
-                ],
-                correct: 2,
-                explanation: 'Theo quy tắc ưu tiên toán học: Lũy thừa thực hiện trước, sau đó đến phép cộng trong tử số, cuối cùng mới chia cho 2.'
-            }
+            { type: 'mc', text: 'Đâu là 4 tiêu chí đánh giá chất lượng thông tin?', options: ['Tính mới, tính chính xác, tính đầy đủ, tính sử dụng được', 'Tính bảo mật, tính giải trí, tính ngắn gọn, tính lan truyền', 'Tính miễn phí, tính tốc độ, tính đa dạng, tính thẩm mỹ', 'Tính công khai, tính ẩn danh, tính thời sự, tính phổ biến'], correct: 0, explanation: 'Gồm 4 tiêu chí: Mới, Chính xác, Đầy đủ, Sử dụng được.' },
+            { type: 'mc', text: 'Trong Excel, công thức <code>=COUNTIF(B2:B10, "K*")</code> thực hiện yêu cầu gì?', options: ['Tính tổng ô có chữ K', 'Đếm số ô có giá trị bắt đầu bằng chữ K', 'Đếm số ô có đúng 1 kí tự K', 'Tìm vị trí chữ K'], correct: 1, explanation: 'Dấu * thay thế cho chuỗi kí tự bất kì.' },
+            { type: 'mc', text: 'Để tham chiếu đến ô <code>E5</code> ở trang tính <code>TongHop</code>, ta viết thế nào?', options: ['=TongHop!E5', '=TongHop.E5', '=TongHop:E5', '=TongHop#E5'], correct: 0, explanation: 'Dấu chấm than (!) ngăn cách tên trang tính và địa chỉ ô.' }
         ]
     }
 ];
@@ -978,69 +861,74 @@ const EXAM_BANK = [
 createApp({
     data() {
         return {
-            activeSection: 'home', // 'home' | 'learn' | 'practice' | 'quiz' | 'play'
-            studentName: 'Nguyễn Minh An',
-            xp: Number(localStorage.getItem('edupro_xp') || 40),
+            // --- AUTHENTICATION STATE ---
+            currentUser: JSON.parse(localStorage.getItem('edupro_current_user') || 'null'),
+            showAuthModal: !localStorage.getItem('edupro_current_user'),
+            authRole: 'student', // 'student' | 'teacher'
+            authMode: 'login',   // 'login' | 'register'
+            authForm: { fullName: '', className: '7A1', username: '', password: '' },
+            teacherForm: { username: '', password: '' },
+
+            registeredStudents: JSON.parse(localStorage.getItem('edupro_students') || JSON.stringify([
+                { username: 'hs7a1', password: '123456', fullName: 'Nguyễn Minh An', className: '7A1', xp: 60 },
+                { username: 'hs9a1', password: '123456', fullName: 'Lê Thảo Vy', className: '9A1', xp: 95 }
+            ])),
+
+            // --- GLOBAL SUBMISSIONS & PROCTOR LOGS (SHARED BETWEEN STUDENT & TEACHER) ---
+            allSubmissions: JSON.parse(localStorage.getItem('edupro_submissions') || JSON.stringify([
+                {
+                    id: 'SUB-1001',
+                    studentUsername: 'hs9a1',
+                    studentName: 'Lê Thảo Vy',
+                    className: '9A1',
+                    examId: 'tin9-gk1',
+                    examTitle: 'Tin học 9 - Chất lượng thông tin & Excel nâng cao',
+                    score: 10,
+                    correctCount: 3,
+                    totalQuestions: 3,
+                    timeSpent: '04:12',
+                    tabViolations: 0,
+                    submitReason: 'Nộp bài chủ động',
+                    submittedAt: '09:30 29/11/2026',
+                    details: []
+                }
+            ])),
+            proctorLogs: JSON.parse(localStorage.getItem('edupro_proctor_logs') || '[]'),
+            latestSubmissionObj: null,
+
+            // --- TEACHER ADMIN STATE ---
+            teacherTab: 'results',
+            teacherSearchQuery: '',
+            teacherClassFilter: 'all',
+            inspectedSubmission: null,
+            newExamForm: { grade: '7', duration: 15, title: '', qText: '', opt0: '', opt1: '', opt2: '', opt3: '' },
+
+            // --- STUDENT SECTIONS ---
+            activeSection: 'home',
             completedLessons: JSON.parse(localStorage.getItem('edupro_lessons') || '[]'),
-            examHistory: JSON.parse(localStorage.getItem('edupro_history') || '[]'),
-
-            badges: [
-                { id: 'b1', name: 'Khởi đầu số', icon: '🌱', reqXp: 20 },
-                { id: 'b2', name: 'Chăm chỉ học tập', icon: '📘', reqXp: 60 },
-                { id: 'b3', name: 'Chuyên gia Excel', icon: '📊', reqXp: 120 },
-                { id: 'b4', name: 'Thợ săn thuật toán', icon: '🧠', reqXp: 200 },
-                { id: 'b5', name: 'Chiến binh phòng thi', icon: '🛡️', reqXp: 300 },
-                { id: 'b6', name: 'Bậc thầy Tin học', icon: '👑', reqXp: 500 }
-            ],
-
-            // SECTION 1: LEARN
             learnTab: 'lessons',
-            learnGradeFilter: 'all',
             lessons: LESSONS_DATA,
             flashcards: FLASHCARDS_DATA,
             currentCardIdx: 0,
             isCardFlipped: false,
 
-            // SECTION 2: PRACTICE LAB
             labTab: 'excel',
             excelData: [
                 { item: 'Tiền ăn uống', group: 'Thiết yếu', amount: 4500 },
                 { item: 'Tiền điện nước', group: 'Thiết yếu', amount: 1200 },
-                { item: 'Mua sách & học liệu', group: 'Phát triển', amount: 800 },
-                { item: 'Xem phim cuối tuần', group: 'Mong muốn', amount: 500 },
-                { item: 'Gửi tiết kiệm', group: 'Tiết kiệm', amount: 2000 }
+                { item: 'Mua sách & học liệu', group: 'Phát triển', amount: 800 }
             ],
             excelTasks: [
-                {
-                    prompt: 'Viết công thức tính TỔNG số tiền của cả 5 khoản chi (vùng C2:C6):',
-                    userInput: '',
-                    validAnswers: ['=SUM(C2:C6)'],
-                    solved: false,
-                    feedback: ''
-                },
-                {
-                    prompt: 'Viết công thức ĐẾM xem có bao nhiêu khoản thuộc nhóm "Thiết yếu" trong vùng B2:B6:',
-                    userInput: '',
-                    validAnswers: ['=COUNTIF(B2:B6,"THIẾT YẾU")', '=COUNTIF(B2:B6, "THIẾT YẾU")'],
-                    solved: false,
-                    feedback: ''
-                },
-                {
-                    prompt: 'Viết công thức tính TỔNG tiền của riêng nhóm "Thiết yếu" (dùng hàm SUMIF trên B2:B6 và C2:C6):',
-                    userInput: '',
-                    validAnswers: ['=SUMIF(B2:B6,"THIẾT YẾU",C2:C6)', '=SUMIF(B2:B6, "THIẾT YẾU", C2:C6)'],
-                    solved: false,
-                    feedback: ''
-                }
+                { prompt: 'Tính tổng cột C (vùng C2:C4):', userInput: '', validAnswers: ['=SUM(C2:C4)'], solved: false, feedback: '' },
+                { prompt: 'Đếm số khoản nhóm "Thiết yếu" (vùng B2:B4):', userInput: '', validAnswers: ['=COUNTIF(B2:B4,"THIẾT YẾU")', '=COUNTIF(B2:B4, "THIẾT YẾU")'], solved: false, feedback: '' }
             ],
             allFolderPaths: ['DuLich'],
             selectedParentFolder: 'DuLich',
             newFolderName: '',
 
-            // SECTION 3: QUIZ / EXAM
-            examView: 'exam-lobby', // 'exam-lobby' | 'taking-exam' | 'exam-result'
-            gradeFilter: 'all',
-            exams: EXAM_BANK,
+            // --- EXAM STATE ---
+            examView: 'exam-lobby',
+            exams: JSON.parse(localStorage.getItem('edupro_exams') || JSON.stringify(DEFAULT_EXAMS)),
             examConfig: { shuffleQuestions: true, shuffleOptions: true, strictAntiCheat: true },
             maxTabSwitches: 3,
             currentExam: null,
@@ -1055,182 +943,218 @@ createApp({
             timeRemaining: 0,
             timerInterval: null,
             tabSwitchCount: 0,
-            examResult: { score: 0, correctCount: 0, timeSpent: '00:00', submitReason: '', earnedXp: 0 },
+            examResult: { score: 0, correctCount: 0, timeSpent: '00:00', submitReason: '' },
 
-            // SECTION 4: PLAY & EXPLORE
+            // --- GAMES ---
             gameTab: 'binary',
-            binaryGame: {
-                secret: Math.floor(Math.random() * 100) + 1,
-                low: 1,
-                high: 100,
-                attempts: 0,
-                guess: null,
-                won: false,
-                message: ''
-            },
-            mazeGrid: [
-                [0, 0, 1, 0, 0],
-                [1, 0, 1, 0, 1],
-                [0, 0, 0, 0, 0],
-                [0, 1, 1, 1, 0],
-                [0, 0, 0, 0, 0]
-            ],
+            binaryGame: { secret: Math.floor(Math.random() * 100) + 1, low: 1, high: 100, attempts: 0, guess: null, won: false, message: '' },
+            mazeGrid: [[0,0,1,0,0],[1,0,1,0,1],[0,0,0,0,0],[0,1,1,1,0],[0,0,0,0,0]],
             mazeGoal: { r: 4, c: 4 },
-            robotPos: { r: 0, c: 0, dir: 1 }, // dir: 0=Up, 1=Right, 2=Down, 3=Left
+            robotPos: { r: 0, c: 0, dir: 1 },
             robotCommands: [],
             targetColor: { r: 220, g: 60, b: 140 },
             userColor: { r: 120, g: 120, b: 120 },
-            careerQuestions: [
-                {
-                    q: 'Khi sử dụng một phần mềm hay trò chơi, em thường tò mò điều gì hơn?',
-                    csOption: 'Cách lập trình thuật toán và dữ liệu chạy bên trong',
-                    appOption: 'Giao diện đồ họa, màu sắc và trải nghiệm người dùng'
-                },
-                {
-                    q: 'Trong dự án nhóm Tin học, em thích đảm nhận vai trò nào?',
-                    csOption: 'Viết mã Scratch/Python và kiểm thử sửa lỗi logic',
-                    appOption: 'Thiết kế slide thuyết trình, dựng video và sơ đồ tư duy'
-                },
-                {
-                    q: 'Môn học hoặc hoạt động nào cuốn hút em hơn?',
-                    csOption: 'Giải đố toán học, tư duy logic và tối ưu hóa bước giải',
-                    appOption: 'Sáng tạo nội dung đa phương tiện, nhiếp ảnh và thiết kế'
-                }
-            ],
-            careerAnswers: [null, null, null],
-            careerResult: null,
 
-            // Notification
             notification: { show: false, message: '', type: 'info' }
         };
     },
     computed: {
-        filteredLessons() {
-            if (this.learnGradeFilter === 'all') return this.lessons;
-            return this.lessons.filter(l => l.grade === this.learnGradeFilter);
+        filteredSubmissions() {
+            return this.allSubmissions.filter(s => {
+                const matchClass = this.teacherClassFilter === 'all' || s.className === this.teacherClassFilter;
+                const q = this.teacherSearchQuery.toLowerCase();
+                const matchQuery = !q || s.studentName.toLowerCase().includes(q) || s.examTitle.toLowerCase().includes(q) || s.className.toLowerCase().includes(q);
+                return matchClass && matchQuery;
+            });
         },
-        filteredExams() {
-            if (this.gradeFilter === 'all') return this.exams;
-            return this.exams.filter(e => e.grade === this.gradeFilter);
+        studentPersonalSubmissions() {
+            if (!this.currentUser) return [];
+            return this.allSubmissions.filter(s => s.studentUsername === this.currentUser.username);
         },
-        currentQuestion() {
-            return this.activeQuestions[this.currentQuestionIndex] || {};
-        },
-        answeredCount() {
-            return Object.keys(this.userAnswers).length;
-        },
+        currentQuestion() { return this.activeQuestions[this.currentQuestionIndex] || {}; },
+        answeredCount() { return Object.keys(this.userAnswers).length; },
         formattedTime() {
             const mins = Math.floor(this.timeRemaining / 60);
             const secs = this.timeRemaining % 60;
             return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
         },
-        robotDirArrow() {
-            return ['🔼', '▶️', '🔽', '◀️'][this.robotPos.dir];
-        }
+        robotDirArrow() { return ['🔼', '▶️', '🔽', '◀️'][this.robotPos.dir]; }
     },
     methods: {
-        addXp(amount) {
-            this.xp += amount;
-            localStorage.setItem('edupro_xp', this.xp);
-        },
         showToast(msg, type = 'info') {
             this.notification = { show: true, message: msg, type };
-            setTimeout(() => { this.notification.show = false; }, 4200);
+            setTimeout(() => { this.notification.show = false; }, 4500);
         },
-        renderMath() {
-            this.$nextTick(() => {
-                if (window.MathJax && window.MathJax.typesetPromise) {
-                    window.MathJax.typesetPromise().catch(() => {});
+        saveStorage() {
+            localStorage.setItem('edupro_students', JSON.stringify(this.registeredStudents));
+            localStorage.setItem('edupro_submissions', JSON.stringify(this.allSubmissions));
+            localStorage.setItem('edupro_proctor_logs', JSON.stringify(this.proctorLogs));
+            localStorage.setItem('edupro_exams', JSON.stringify(this.exams));
+            if (this.currentUser) {
+                localStorage.setItem('edupro_current_user', JSON.stringify(this.currentUser));
+            }
+        },
+        addXp(amount) {
+            if (this.currentUser && this.currentUser.role === 'student') {
+                this.currentUser.xp = (this.currentUser.xp || 0) + amount;
+                const st = this.registeredStudents.find(s => s.username === this.currentUser.username);
+                if (st) st.xp = this.currentUser.xp;
+                this.saveStorage();
+            }
+        },
+
+        // --- AUTHENTICATION ---
+        handleStudentAuth() {
+            const u = this.authForm.username.trim().toLowerCase();
+            const p = this.authForm.password.trim();
+            if (this.authMode === 'register') {
+                if (this.registeredStudents.some(s => s.username === u)) {
+                    this.showToast('Tên đăng nhập này đã tồn tại! Vui lòng chọn tên khác.', 'error');
+                    return;
                 }
-            });
+                const newStudent = {
+                    username: u,
+                    password: p,
+                    fullName: this.authForm.fullName.trim(),
+                    className: this.authForm.className,
+                    xp: 20
+                };
+                this.registeredStudents.push(newStudent);
+                this.currentUser = { ...newStudent, role: 'student' };
+                this.saveStorage();
+                this.showAuthModal = false;
+                this.activeSection = 'home';
+                this.showToast(`Đăng ký thành công! Chào mừng ${newStudent.fullName}.`, 'info');
+            } else {
+                const found = this.registeredStudents.find(s => s.username === u && s.password === p);
+                if (!found) {
+                    this.showToast('Sai tên đăng nhập hoặc mật khẩu học sinh!', 'error');
+                    return;
+                }
+                this.currentUser = { ...found, role: 'student' };
+                this.saveStorage();
+                this.showAuthModal = false;
+                this.activeSection = 'home';
+                this.showToast(`Đăng nhập thành công! Xin chào ${found.fullName}.`, 'info');
+            }
         },
+        handleTeacherLogin() {
+            const u = this.teacherForm.username.trim().toLowerCase();
+            const p = this.teacherForm.password.trim();
+            if ((u === 'giaovien' || u === 'admin') && p === 'admin123') {
+                this.currentUser = { username: u, fullName: 'Cô Nguyễn Thị Lan (GV Tin học)', role: 'teacher' };
+                this.saveStorage();
+                this.showAuthModal = false;
+                this.showToast('Đăng nhập quyền Quản trị Giáo viên thành công!', 'info');
+            } else {
+                this.showToast('Sai tài khoản hoặc mật khẩu quản trị viên! (Thử: giaovien / admin123)', 'error');
+            }
+        },
+        logout() {
+            this.currentUser = null;
+            localStorage.removeItem('edupro_current_user');
+            this.showAuthModal = true;
+            this.examView = 'exam-lobby';
+        },
+
+        // --- TEACHER ADMIN ACTIONS ---
+        inspectSubmission(sub) {
+            this.inspectedSubmission = sub;
+        },
+        addNewExamByTeacher() {
+            const newEx = {
+                id: 'exam-' + Date.now(),
+                grade: this.newExamForm.grade,
+                title: this.newExamForm.title,
+                description: 'Đề thi do giáo viên biên soạn trực tiếp trên hệ thống EduPro.',
+                duration: this.newExamForm.duration,
+                questions: [
+                    {
+                        type: 'mc',
+                        text: this.newExamForm.qText,
+                        options: [this.newExamForm.opt0, this.newExamForm.opt1, this.newExamForm.opt2, this.newExamForm.opt3],
+                        correct: 0,
+                        explanation: 'Đáp án chuẩn do giáo viên thiết lập.'
+                    }
+                ]
+            };
+            this.exams.unshift(newEx);
+            this.saveStorage();
+            this.newExamForm = { grade: '7', duration: 15, title: '', qText: '', opt0: '', opt1: '', opt2: '', opt3: '' };
+            this.showToast('Đã phát hành đề thi mới tới toàn bộ học sinh!', 'info');
+        },
+        exportAllResultsCSV() {
+            let csv = '\uFEFFMa Bai Thi,Ho Ten Hoc Sinh,Lop,De Thi,Diem So,So Cau Dung,Tong So Cau,Vi Pham Tab,Trang Thai Nop,Thoi Gian Nop\n';
+            this.allSubmissions.forEach(s => {
+                csv += `"${s.id}","${s.studentName}","${s.className}","${s.examTitle}",${s.score},${s.correctCount},${s.totalQuestions},${s.tabViolations},"${s.submitReason}","${s.submittedAt}"\n`;
+            });
+            this.triggerDownload(csv, `BangDiem_EduPro_${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;');
+            this.showToast('Đã xuất file bảng điểm Excel (.CSV) thành công!', 'info');
+        },
+        exportAllResultsJSON() {
+            const payload = {
+                exportedAt: new Date().toLocaleString('vi-VN'),
+                totalSubmissions: this.allSubmissions.length,
+                submissions: this.allSubmissions,
+                proctorLogs: this.proctorLogs
+            };
+            this.triggerDownload(JSON.stringify(payload, null, 2), `DuLieuGiamSat_EduPro_${new Date().toISOString().slice(0,10)}.json`, 'application/json');
+            this.showToast('Đã xuất toàn bộ dữ liệu kết quả & nhật ký giám sát (.JSON)!', 'info');
+        },
+        downloadSingleResultFile(sub) {
+            let content = `====================================================\n`;
+            content += `        PHIẾU KẾT QUẢ THI TRẮC NGHIỆM TRỰC TUYẾN\n`;
+            content += `                HỆ THỐNG EDUPRO CS\n`;
+            content += `====================================================\n`;
+            content += `Mã bài thi     : ${sub.id}\n`;
+            content += `Họ tên thí sinh: ${sub.studentName}\n`;
+            content += `Lớp            : ${sub.className}\n`;
+            content += `Đề thi         : ${sub.examTitle}\n`;
+            content += `Thời điểm nộp  : ${sub.submittedAt}\n`;
+            content += `Thời gian làm  : ${sub.timeSpent}\n`;
+            content += `----------------------------------------------------\n`;
+            content += `ĐIỂM SỐ ĐẠT ĐƯỢC: ${sub.score} / 10 điểm\n`;
+            content += `Số câu đúng    : ${sub.correctCount} / ${sub.totalQuestions} câu\n`;
+            content += `Vi phạm chuyển tab: ${sub.tabViolations} lần\n`;
+            content += `Trạng thái nộp : ${sub.submitReason}\n`;
+            content += `====================================================\n`;
+            if (sub.details && sub.details.length > 0) {
+                content += `\nCHI TIẾT BÀI LÀM:\n`;
+                sub.details.forEach((d, i) => {
+                    content += `\nCâu ${i + 1}: ${d.questionText.replace(/<[^>]*>?/gm, '')}\n`;
+                    content += `   - Thí sinh chọn: ${d.chosenText} (${d.isCorrect ? 'ĐÚNG' : 'SAI'})\n`;
+                    content += `   - Đáp án đúng  : ${d.correctText}\n`;
+                });
+            }
+            this.triggerDownload(content, `PhieuDiem_${sub.studentUsername}_${sub.id}.txt`, 'text/plain;charset=utf-8;');
+            this.showToast('Đã tải xuống file phiếu kết quả thi!', 'info');
+        },
+        downloadLatestResultFile() {
+            if (this.latestSubmissionObj) {
+                this.downloadSingleResultFile(this.latestSubmissionObj);
+            }
+        },
+        triggerDownload(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        },
+
+        // --- STUDENT NAVIGATION & EXAM ---
         switchSection(sec) {
             if (this.examView === 'taking-exam') {
-                this.showToast('Bạn đang trong giờ làm bài thi, vui lòng nộp bài trước khi chuyển mục!', 'warning');
+                this.showToast('Đang trong giờ thi, không thể chuyển trang!', 'warning');
                 return;
             }
             this.activeSection = sec;
-            this.renderMath();
         },
-
-        // --- LEARN METHODS ---
-        markLessonComplete(id) {
-            if (!this.completedLessons.includes(id)) {
-                this.completedLessons.push(id);
-                localStorage.setItem('edupro_lessons', JSON.stringify(this.completedLessons));
-                this.addXp(20);
-                this.showToast('Chúc mừng! Bạn đã hoàn thành bài học và nhận +20 XP!', 'info');
-            }
-        },
-        nextCard() {
-            this.isCardFlipped = false;
-            this.currentCardIdx = (this.currentCardIdx + 1) % this.flashcards.length;
-        },
-        prevCard() {
-            this.isCardFlipped = false;
-            this.currentCardIdx = (this.currentCardIdx - 1 + this.flashcards.length) % this.flashcards.length;
-        },
-
-        // --- PRACTICE LAB METHODS ---
-        checkExcelTask(idx) {
-            const task = this.excelTasks[idx];
-            const normalized = task.userInput.trim().toUpperCase().replace(/\s+/g, '');
-            const validNormalized = task.validAnswers.map(a => a.toUpperCase().replace(/\s+/g, ''));
-            if (validNormalized.includes(normalized)) {
-                if (!task.solved) {
-                    task.solved = true;
-                    this.addXp(30);
-                    this.showToast('Công thức chính xác! Bạn nhận được +30 XP.', 'info');
-                }
-                task.feedback = '✓ Kết quả hợp lệ! Công thức thực thi chính xác.';
-            } else {
-                task.feedback = '✕ Công thức chưa đúng cú pháp hoặc sai vùng dữ liệu. Hãy kiểm tra lại!';
-            }
-        },
-        createFolder() {
-            const name = this.newFolderName.trim().replace(/[^a-zA-Z0-9_-]/g, '');
-            if (!name) {
-                this.showToast('Vui lòng nhập tên thư mục hợp lệ (không dấu, không khoảng trắng)!', 'warning');
-                return;
-            }
-            const newPath = `${this.selectedParentFolder}/${name}`;
-            if (this.allFolderPaths.includes(newPath)) {
-                this.showToast('Thư mục này đã tồn tại!', 'warning');
-                return;
-            }
-            this.allFolderPaths.push(newPath);
-            this.allFolderPaths.sort();
-            this.newFolderName = '';
-        },
-        deleteFolder(path) {
-            this.allFolderPaths = this.allFolderPaths.filter(p => p !== path && !p.startsWith(path + '/'));
-            if (!this.allFolderPaths.includes(this.selectedParentFolder)) {
-                this.selectedParentFolder = 'DuLich';
-            }
-        },
-        formatTreeLine(path) {
-            const parts = path.split('/');
-            const depth = parts.length - 1;
-            const indent = '   '.repeat(depth);
-            return `${indent}${depth > 0 ? '└─ ' : ''}📁 ${parts[parts.length - 1]}`;
-        },
-        verifyFolderTree() {
-            const required = ['DuLich/MienBac', 'DuLich/MienNam', 'DuLich/MienBac/HaNoi', 'DuLich/MienNam/DaLat'];
-            const ok = required.every(r => this.allFolderPaths.includes(r));
-            if (ok) {
-                this.addXp(40);
-                this.showToast('Xuất sắc! Cây thư mục đúng chuẩn phân cấp (+40 XP)!', 'info');
-            } else {
-                this.showToast('Chưa đủ các thư mục yêu cầu (MienBac/HaNoi và MienNam/DaLat). Hãy kiểm tra lại!', 'error');
-            }
-        },
-
-        // --- QUIZ / EXAM METHODS ---
         openStartModal(exam) {
-            if (!this.studentName.trim()) {
-                this.showToast('Vui lòng nhập tên học sinh ở góc trên bên phải trước khi thi!', 'warning');
-                return;
-            }
             this.pendingExam = exam;
             this.showRulesModal = true;
         },
@@ -1245,18 +1169,12 @@ createApp({
         startExam() {
             this.showRulesModal = false;
             this.currentExam = this.pendingExam;
-
             let preparedQuestions = this.currentExam.questions.map(q => {
                 let mappedOpts = q.options.map((optText, idx) => ({ text: optText, originalIndex: idx }));
-                if (this.examConfig.shuffleOptions && q.type === 'mc') {
-                    mappedOpts = this.shuffleArray(mappedOpts);
-                }
+                if (this.examConfig.shuffleOptions && q.type === 'mc') mappedOpts = this.shuffleArray(mappedOpts);
                 return { ...q, displayOptions: mappedOpts };
             });
-
-            if (this.examConfig.shuffleQuestions) {
-                preparedQuestions = this.shuffleArray(preparedQuestions);
-            }
+            if (this.examConfig.shuffleQuestions) preparedQuestions = this.shuffleArray(preparedQuestions);
 
             this.activeQuestions = preparedQuestions;
             this.currentQuestionIndex = 0;
@@ -1266,7 +1184,6 @@ createApp({
             this.timeRemaining = this.currentExam.duration * 60;
 
             this.examView = 'taking-exam';
-            this.renderMath();
             this.startTimer();
             this.enableAntiCheat();
         },
@@ -1275,9 +1192,6 @@ createApp({
             this.timerInterval = setInterval(() => {
                 if (this.timeRemaining > 0) {
                     this.timeRemaining--;
-                    if (this.timeRemaining === 60) {
-                        this.showToast('Chỉ còn 1 phút nữa là hết giờ làm bài!', 'warning');
-                    }
                 } else {
                     clearInterval(this.timerInterval);
                     this.submitExam('timeout');
@@ -1296,57 +1210,48 @@ createApp({
             if (this.examView !== 'taking-exam' || !this.examConfig.strictAntiCheat) return;
             if (document.hidden) {
                 this.tabSwitchCount++;
-                if (this.tabSwitchCount >= this.maxTabSwitches) {
+                const isMax = this.tabSwitchCount >= this.maxTabSwitches;
+                // Ghi nhật ký giám sát gửi cho giáo viên
+                this.proctorLogs.unshift({
+                    studentName: this.currentUser.fullName,
+                    className: this.currentUser.className,
+                    examTitle: this.currentExam.title,
+                    event: `Rời khỏi tab thi lần thứ ${this.tabSwitchCount}`,
+                    severity: isMax ? 'high' : 'medium',
+                    actionTaken: isMax ? 'Tự động thu bài' : 'Cảnh báo thí sinh',
+                    timestamp: new Date().toLocaleTimeString('vi-VN')
+                });
+                this.saveStorage();
+
+                if (isMax) {
                     this.submitExam('violation');
                 } else {
-                    this.showToast(`CẢNH BÁO: Phát hiện rời khỏi tab thi (${this.tabSwitchCount}/${this.maxTabSwitches} lần)!`, 'error');
+                    this.showToast(`CẢNH BÁO GIÁM SÁT: Rời tab thi (${this.tabSwitchCount}/${this.maxTabSwitches} lần)!`, 'error');
                 }
             }
         },
         handleKeyDown(e) {
             if (this.examView !== 'taking-exam') return;
-            if (
-                e.key === 'F12' ||
-                (e.ctrlKey && ['c', 'C', 'u', 'U', 's', 'S', 'p', 'P'].includes(e.key)) ||
-                (e.ctrlKey && e.shiftKey && ['I', 'i', 'J', 'j', 'C', 'c'].includes(e.key))
-            ) {
+            if (e.key === 'F12' || (e.ctrlKey && ['c','C','u','U','s','S','p','P'].includes(e.key))) {
                 e.preventDefault();
-                this.showToast('Chức năng này bị khóa trong thời gian làm bài thi!', 'warning');
+                this.showToast('Phím tắt bị khóa trong giờ thi!', 'warning');
             }
         },
-        selectAnswer(qIdx, originalOptIdx) {
-            this.userAnswers[qIdx] = originalOptIdx;
-        },
+        selectAnswer(qIdx, originalOptIdx) { this.userAnswers[qIdx] = originalOptIdx; },
         toggleFlag(qIdx) {
             const pos = this.flaggedQuestions.indexOf(qIdx);
             if (pos === -1) this.flaggedQuestions.push(qIdx);
             else this.flaggedQuestions.splice(pos, 1);
         },
-        goToQuestion(idx) {
-            this.currentQuestionIndex = idx;
-            this.renderMath();
-        },
-        prevQuestion() {
-            if (this.currentQuestionIndex > 0) {
-                this.currentQuestionIndex--;
-                this.renderMath();
-            }
-        },
-        nextQuestion() {
-            if (this.currentQuestionIndex < this.activeQuestions.length - 1) {
-                this.currentQuestionIndex++;
-                this.renderMath();
-            }
-        },
+        goToQuestion(idx) { this.currentQuestionIndex = idx; },
+        prevQuestion() { if (this.currentQuestionIndex > 0) this.currentQuestionIndex--; },
+        nextQuestion() { if (this.currentQuestionIndex < this.activeQuestions.length - 1) this.currentQuestionIndex++; },
         getPaletteButtonClass(idx) {
             const isCurrent = this.currentQuestionIndex === idx;
             const isAnswered = this.userAnswers[idx] !== undefined;
-            let base = isCurrent ? 'ring-2 ring-blue-600 ring-offset-1 ' : '';
-            return base + (isAnswered ? 'bg-blue-600 text-white border-blue-600' : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100');
+            return (isCurrent ? 'ring-2 ring-blue-600 ' : '') + (isAnswered ? 'bg-blue-600 text-white' : 'bg-gray-50 text-gray-700');
         },
-        confirmSubmitExam() {
-            this.showSubmitModal = true;
-        },
+        confirmSubmitExam() { this.showSubmitModal = true; },
         submitExam(reason = 'manual') {
             this.showSubmitModal = false;
             clearInterval(this.timerInterval);
@@ -1354,46 +1259,56 @@ createApp({
             this.isAIGradingSubmission = true;
 
             let correctCount = 0;
-            this.activeQuestions.forEach((q, idx) => {
-                if (this.userAnswers[idx] === q.correct) correctCount++;
+            const details = this.activeQuestions.map((q, idx) => {
+                const chosenOrig = this.userAnswers[idx];
+                const isCorrect = chosenOrig === q.correct;
+                if (isCorrect) correctCount++;
+                return {
+                    questionText: q.text,
+                    chosenText: chosenOrig !== undefined ? q.options[chosenOrig] : '(Bỏ trống)',
+                    correctText: q.options[q.correct],
+                    isCorrect
+                };
             });
 
             const total = this.activeQuestions.length;
             const finalScore = Math.round((correctCount / total) * 1000) / 100;
-            const earnedXp = correctCount * 15;
-            this.addXp(earnedXp);
+            this.addXp(correctCount * 15);
 
-            const totalSeconds = this.currentExam.duration * 60;
-            const spentSeconds = Math.max(1, totalSeconds - this.timeRemaining);
-            const m = Math.floor(spentSeconds / 60);
-            const s = spentSeconds % 60;
+            const spentSeconds = Math.max(1, (this.currentExam.duration * 60) - this.timeRemaining);
+            const timeSpentStr = `${String(Math.floor(spentSeconds / 60)).padStart(2, '0')}:${String(spentSeconds % 60).padStart(2, '0')}`;
 
             let reasonLabel = 'Nộp bài chủ động';
             if (reason === 'timeout') reasonLabel = 'Hết giờ - Tự động thu bài';
             if (reason === 'violation') reasonLabel = 'Thu bài tự động do vi phạm chuyển tab';
 
-            this.examResult = {
+            this.examResult = { score: finalScore, correctCount, timeSpent: timeSpentStr, submitReason: reasonLabel };
+
+            // Tạo bản ghi nộp bài lưu chung (Học sinh & Giáo viên đều xem được + Xuất file)
+            const submissionRecord = {
+                id: 'SUB-' + Math.floor(1000 + Math.random() * 9000),
+                studentUsername: this.currentUser.username,
+                studentName: this.currentUser.fullName,
+                className: this.currentUser.className,
+                examId: this.currentExam.id,
+                examTitle: this.currentExam.title,
                 score: finalScore,
                 correctCount,
-                timeSpent: `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`,
+                totalQuestions: total,
+                timeSpent: timeSpentStr,
+                tabViolations: this.tabSwitchCount,
                 submitReason: reasonLabel,
-                earnedXp
+                submittedAt: new Date().toLocaleString('vi-VN'),
+                details
             };
 
-            // Lưu lịch sử
-            this.examHistory.unshift({
-                title: this.currentExam.title,
-                score: finalScore,
-                correct: correctCount,
-                total,
-                date: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
-            });
-            localStorage.setItem('edupro_history', JSON.stringify(this.examHistory.slice(0, 10)));
+            this.allSubmissions.unshift(submissionRecord);
+            this.latestSubmissionObj = submissionRecord;
+            this.saveStorage();
 
             setTimeout(() => {
                 this.isAIGradingSubmission = false;
                 this.examView = 'exam-result';
-                this.renderMath();
             }, 1200);
         },
         getReviewOptionClass(qIdx, originalOptIdx, correctIdx) {
@@ -1402,116 +1317,81 @@ createApp({
             if (chosen === originalOptIdx && chosen !== correctIdx) return 'bg-red-50 border-red-400 text-red-900';
             return 'bg-gray-50 border-gray-200 text-gray-600';
         },
-        retryExam() {
-            this.pendingExam = this.currentExam;
-            this.startExam();
-        },
 
-        // --- PLAY & EXPLORE METHODS ---
+        // --- OTHER STUDENT TOOLS ---
+        markLessonComplete(id) {
+            if (!this.completedLessons.includes(id)) {
+                this.completedLessons.push(id);
+                localStorage.setItem('edupro_lessons', JSON.stringify(this.completedLessons));
+                this.addXp(20);
+                this.showToast('Hoàn thành bài học (+20 XP)!', 'info');
+            }
+        },
+        nextCard() { this.isCardFlipped = false; this.currentCardIdx = (this.currentCardIdx + 1) % this.flashcards.length; },
+        prevCard() { this.isCardFlipped = false; this.currentCardIdx = (this.currentCardIdx - 1 + this.flashcards.length) % this.flashcards.length; },
+        checkExcelTask(idx) {
+            const task = this.excelTasks[idx];
+            const norm = task.userInput.trim().toUpperCase().replace(/\s+/g, '');
+            const valid = task.validAnswers.map(a => a.toUpperCase().replace(/\s+/g, ''));
+            if (valid.includes(norm)) {
+                if (!task.solved) { task.solved = true; this.addXp(30); }
+                task.feedback = '✓ Công thức chính xác!';
+            } else {
+                task.feedback = '✕ Sai cú pháp hoặc vùng dữ liệu!';
+            }
+        },
+        createFolder() {
+            const name = this.newFolderName.trim().replace(/[^a-zA-Z0-9_-]/g, '');
+            if (!name) return;
+            const newPath = `${this.selectedParentFolder}/${name}`;
+            if (!this.allFolderPaths.includes(newPath)) { this.allFolderPaths.push(newPath); this.allFolderPaths.sort(); }
+            this.newFolderName = '';
+        },
+        deleteFolder(path) {
+            this.allFolderPaths = this.allFolderPaths.filter(p => p !== path && !p.startsWith(path + '/'));
+        },
+        formatTreeLine(path) {
+            const parts = path.split('/');
+            return `${'   '.repeat(parts.length - 1)}${parts.length > 1 ? '└─ ' : ''}📁 ${parts[parts.length - 1]}`;
+        },
+        verifyFolderTree() {
+            const req = ['DuLich/MienBac', 'DuLich/MienNam', 'DuLich/MienBac/HaNoi', 'DuLich/MienNam/DaLat'];
+            if (req.every(r => this.allFolderPaths.includes(r))) { this.addXp(40); this.showToast('Cấu trúc thư mục chính xác (+40 XP)!', 'info'); }
+            else this.showToast('Chưa đủ các thư mục yêu cầu!', 'error');
+        },
         makeBinaryGuess() {
             const g = this.binaryGame.guess;
             if (!g || g < 1 || g > 100) return;
             this.binaryGame.attempts++;
-            if (g === this.binaryGame.secret) {
-                this.binaryGame.won = true;
-                this.binaryGame.message = `🎉 Chính xác! Số bí mật là ${g}. Bạn tìm ra sau ${this.binaryGame.attempts} lượt (+35 XP)!`;
-                this.addXp(35);
-            } else if (this.binaryGame.attempts >= 7) {
-                this.binaryGame.message = `😢 Hết 7 lượt đoán rồi! Số bí mật là ${this.binaryGame.secret}. Thử lại nhé!`;
-            } else if (g < this.binaryGame.secret) {
-                this.binaryGame.low = Math.max(this.binaryGame.low, g + 1);
-                this.binaryGame.message = `⬆️ Số bí mật LỚN HƠN ${g}!`;
-            } else {
-                this.binaryGame.high = Math.min(this.binaryGame.high, g - 1);
-                this.binaryGame.message = `⬇️ Số bí mật NHỎ HƠN ${g}!`;
-            }
+            if (g === this.binaryGame.secret) { this.binaryGame.won = true; this.binaryGame.message = `🎉 Chính xác! Số bí mật là ${g} (+35 XP)!`; this.addXp(35); }
+            else if (g < this.binaryGame.secret) { this.binaryGame.low = Math.max(this.binaryGame.low, g + 1); this.binaryGame.message = `⬆️ Lớn hơn ${g}`; }
+            else { this.binaryGame.high = Math.min(this.binaryGame.high, g - 1); this.binaryGame.message = `⬇️ Nhỏ hơn ${g}`; }
             this.binaryGame.guess = null;
         },
-        resetBinaryGame() {
-            this.binaryGame = {
-                secret: Math.floor(Math.random() * 100) + 1,
-                low: 1,
-                high: 100,
-                attempts: 0,
-                guess: null,
-                won: false,
-                message: ''
-            };
-        },
-        addRobotCmd(cmd) {
-            if (this.robotCommands.length < 20) this.robotCommands.push(cmd);
-        },
-        resetRobot() {
-            this.robotPos = { r: 0, c: 0, dir: 1 };
-            this.robotCommands = [];
-        },
+        resetBinaryGame() { this.binaryGame = { secret: Math.floor(Math.random() * 100) + 1, low: 1, high: 100, attempts: 0, guess: null, won: false, message: '' }; },
+        addRobotCmd(cmd) { if (this.robotCommands.length < 20) this.robotCommands.push(cmd); },
+        resetRobot() { this.robotPos = { r: 0, c: 0, dir: 1 }; this.robotCommands = []; },
         async runRobotProgram() {
             this.robotPos = { r: 0, c: 0, dir: 1 };
             for (const cmd of this.robotCommands) {
-                await new Promise(res => setTimeout(res, 300));
-                if (cmd === 'LEFT') {
-                    this.robotPos.dir = (this.robotPos.dir + 3) % 4;
-                } else if (cmd === 'RIGHT') {
-                    this.robotPos.dir = (this.robotPos.dir + 1) % 4;
-                } else if (cmd === 'FORWARD') {
-                    let nr = this.robotPos.r;
-                    let nc = this.robotPos.c;
-                    if (this.robotPos.dir === 0) nr--;
-                    if (this.robotPos.dir === 1) nc++;
-                    if (this.robotPos.dir === 2) nr++;
-                    if (this.robotPos.dir === 3) nc--;
-                    if (nr < 0 || nr >= 5 || nc < 0 || nc >= 5 || this.mazeGrid[nr][nc] === 1) {
-                        this.showToast('💥 Robot đụng tường hoặc ra ngoài biên mê cung!', 'error');
-                        return;
-                    }
-                    this.robotPos.r = nr;
-                    this.robotPos.c = nc;
+                await new Promise(res => setTimeout(res, 250));
+                if (cmd === 'LEFT') this.robotPos.dir = (this.robotPos.dir + 3) % 4;
+                else if (cmd === 'RIGHT') this.robotPos.dir = (this.robotPos.dir + 1) % 4;
+                else if (cmd === 'FORWARD') {
+                    let nr = this.robotPos.r + (this.robotPos.dir === 2 ? 1 : (this.robotPos.dir === 0 ? -1 : 0));
+                    let nc = this.robotPos.c + (this.robotPos.dir === 1 ? 1 : (this.robotPos.dir === 3 ? -1 : 0));
+                    if (nr < 0 || nr >= 5 || nc < 0 || nc >= 5 || this.mazeGrid[nr][nc] === 1) { this.showToast('💥 Đụng tường!', 'error'); return; }
+                    this.robotPos.r = nr; this.robotPos.c = nc;
                 }
             }
-            if (this.robotPos.r === this.mazeGoal.r && this.robotPos.c === this.mazeGoal.c) {
-                this.addXp(50);
-                this.showToast('🏆 Tuyệt vời! Robot đã về đích an toàn (+50 XP)!', 'info');
-            } else {
-                this.showToast('Robot chưa tới cờ đích. Hãy bổ sung thêm lệnh nhé!', 'warning');
-            }
+            if (this.robotPos.r === this.mazeGoal.r && this.robotPos.c === this.mazeGoal.c) { this.addXp(50); this.showToast('🏆 Về đích (+50 XP)!', 'info'); }
         },
         checkColorMatch() {
-            const diff = Math.abs(this.targetColor.r - this.userColor.r)
-                       + Math.abs(this.targetColor.g - this.userColor.g)
-                       + Math.abs(this.targetColor.b - this.userColor.b);
-            const accuracy = Math.max(0, Math.round(100 - (diff / 765) * 100));
-            if (accuracy >= 88) {
-                this.addXp(25);
-                this.showToast(`🎨 Độ khớp màu đạt ${accuracy}%! Rất chuẩn xác (+25 XP)!`, 'info');
-            } else {
-                this.showToast(`Độ khớp màu hiện tại: ${accuracy}%. Hãy tinh chỉnh thêm để đạt trên 88%!`, 'warning');
-            }
+            const diff = Math.abs(this.targetColor.r - this.userColor.r) + Math.abs(this.targetColor.g - this.userColor.g) + Math.abs(this.targetColor.b - this.userColor.b);
+            const acc = Math.max(0, Math.round(100 - (diff / 765) * 100));
+            this.showToast(`Độ khớp màu: ${acc}%`, acc >= 88 ? 'info' : 'warning');
         },
-        newTargetColor() {
-            this.targetColor = {
-                r: Math.floor(Math.random() * 256),
-                g: Math.floor(Math.random() * 256),
-                b: Math.floor(Math.random() * 256)
-            };
-        },
-        evaluateCareer() {
-            if (this.careerAnswers.includes(null)) {
-                this.showToast('Bạn hãy chọn đủ cả 3 câu hỏi nhé!', 'warning');
-                return;
-            }
-            const csCount = this.careerAnswers.filter(a => a === 'cs').length;
-            if (csCount >= 2) {
-                this.careerResult = {
-                    title: '💻 Định hướng: KHOA HỌC MÁY TÍNH (Computer Science)',
-                    desc: 'Bạn có tư duy logic sắc bén và yêu thích giải quyết vấn đề bằng thuật toán. Các nghề nghiệp phù hợp: Lập trình viên phần mềm, Kỹ sư trí tuệ nhân tạo (AI), Chuyên gia an ninh mạng, Khoa học dữ liệu.'
-                };
-            } else {
-                this.careerResult = {
-                    title: '🎨 Định hướng: TIN HỌC ỨNG DỤNG (Applied Informatics)',
-                    desc: 'Bạn có óc thẩm mỹ, khả năng sáng tạo nội dung và giao tiếp trực quan tốt. Các nghề nghiệp phù hợp: Thiết kế đồ họa (UI/UX), Truyền thông đa phương tiện, Dựng phim kỹ thuật số, Quản trị hệ thống thông tin.'
-                };
-            }
-        }
+        newTargetColor() { this.targetColor = { r: Math.floor(Math.random()*256), g: Math.floor(Math.random()*256), b: Math.floor(Math.random()*256) }; }
     }
 }).mount('#app');
 </script>
