@@ -1225,8 +1225,8 @@ const PUBLIC_LIBRARY = [
 
 createApp({
     data() {
-        const savedSbUrl = localStorage.getItem('eduexam_sb_url') || DEFAULT_SUPABASE_URL;
-        const savedSbKey = localStorage.getItem('eduexam_sb_key') || DEFAULT_SUPABASE_ANON_KEY;
+        const savedSbUrl = DEFAULT_SUPABASE_URL || localStorage.getItem('eduexam_sb_url') || '';
+        const savedSbKey = DEFAULT_SUPABASE_ANON_KEY || localStorage.getItem('eduexam_sb_key') || '';
         return {
             view: 'login',
             currentUser: JSON.parse(localStorage.getItem('eduexam_current_user') || 'null'),
@@ -1376,8 +1376,9 @@ createApp({
             this.notify('Đã sao chép mã SQL! Hãy dán vào SQL Editor trên Supabase và bấm Run.');
         },
         async saveAndConnectSupabase() {
-            const url = this.supabaseConfigInput.url.trim();
+            const url = this.supabaseConfigInput.url.trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/$/, '');
             const key = this.supabaseConfigInput.anonKey.trim();
+            this.supabaseConfigInput.url = url;
             if (!url || !key) {
                 this.notify('Vui lòng nhập đầy đủ URL và Anon Key!', 'error');
                 return;
@@ -1398,11 +1399,14 @@ createApp({
         async initSupabase(url, key, showToast = true) {
             try {
                 if (!window.supabase) return;
-                this.supabaseClient = window.supabase.createClient(url, key);
+                const cleanUrl = url.trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/$/, '');
+                this.supabaseClient = window.supabase.createClient(cleanUrl, key.trim());
                 const { error } = await this.supabaseClient.from('edu_exams').select('id').limit(1);
                 if (error) {
                     this.isSupabaseConnected = false;
-                    if (showToast) this.notify('Chưa tìm thấy bảng dữ liệu trên Supabase. Hãy chạy đoạn SQL tạo bảng trước!', 'warning');
+                    console.error('Supabase connection error:', error);
+                    const detail = error.code ? `[Mã lỗi ${error.code}] ${error.message}` : error.message;
+                    if (showToast) this.notify('Lỗi Supabase: ' + detail, 'error');
                     return;
                 }
                 this.isSupabaseConnected = true;
@@ -1410,6 +1414,7 @@ createApp({
                 if (showToast) this.notify('Kết nối Supabase Cloud thành công!');
             } catch (err) {
                 this.isSupabaseConnected = false;
+                console.error('Supabase exception:', err);
                 if (showToast) this.notify('Lỗi kết nối Supabase: ' + err.message, 'error');
             }
         },
@@ -1427,11 +1432,17 @@ createApp({
                     this.users = uRes.data.map(u => ({
                         id: u.id, name: u.name, fullName: u.full_name, password: u.password, role: u.role, className: u.class_name || ''
                     }));
+                } else if (uRes.data && uRes.data.length === 0) {
+                    const userRows = this.users.map(u => ({ id: u.id, name: u.name, full_name: u.fullName, password: u.password, role: u.role, class_name: u.className || '' }));
+                    await this.supabaseClient.from('edu_users').upsert(userRows);
                 }
                 if (eRes.data && eRes.data.length > 0) {
                     this.exams = eRes.data.map(e => ({
                         id: e.id, pin: e.pin, subject: e.subject, title: e.title, description: e.description, duration: e.duration, questions: e.questions || []
                     }));
+                } else if (eRes.data && eRes.data.length === 0) {
+                    const examRows = this.exams.map(e => ({ id: e.id, pin: e.pin, subject: e.subject, title: e.title, description: e.description, duration: e.duration, questions: e.questions }));
+                    await this.supabaseClient.from('edu_exams').upsert(examRows);
                 }
                 if (sRes.data) {
                     this.examSubmissions = sRes.data.map(s => ({
@@ -2190,6 +2201,23 @@ createApp({
                         if (!this.examSubmissions.some(s => s.id === parsed.id)) {
                             this.examSubmissions.unshift(parsed);
                             this.saveAllStorage();
+                            if (this.isSupabaseConnected && this.supabaseClient) {
+                                this.supabaseClient.from('edu_submissions').upsert([{
+                                    id: parsed.id,
+                                    student_username: parsed.studentUsername,
+                                    student_name: parsed.studentName,
+                                    class_name: parsed.className,
+                                    exam_title: parsed.examTitle,
+                                    score: parsed.score,
+                                    correct_count: parsed.correctCount,
+                                    total_questions: parsed.totalQuestions,
+                                    time_spent: parsed.timeSpent,
+                                    tab_violations: parsed.tabViolations || 0,
+                                    submit_reason: parsed.submitReason || 'Nạp từ gói bài nộp',
+                                    submitted_at: parsed.submittedAt,
+                                    details: parsed.details || []
+                                }]);
+                            }
                             this.notify(`Đã nạp bài thi của "${parsed.studentName}" (${parsed.score}đ)!`);
                         } else {
                             this.notify('Bài nộp này đã tồn tại trong bảng điểm!', 'warning');
