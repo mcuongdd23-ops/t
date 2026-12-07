@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EduExam Pro v5.0 - Hệ Thống Quản Trị & Thi Trực Tuyến Thông Minh</title>
+    <title>EduExam Pro v5.1 - Hệ Thống Quản Trị & Thi Trực Tuyến Supabase Cloud</title>
     
     <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.21/mammoth.browser.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -61,7 +62,6 @@
         }
         .animate-blob { animation: blob 8s infinite ease-in-out; }
         .no-select { user-select: none; -webkit-user-select: none; }
-        /* Custom scrollbar */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
@@ -80,11 +80,52 @@
             </div>
         </div>
 
+        <!-- MODAL CẤU HÌNH SUPABASE CLOUD -->
+        <div v-if="showSupabaseModal" class="fixed inset-0 z-[260] modal-overlay flex items-center justify-center p-4 animate-fadeIn">
+            <div class="bg-white rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border border-gray-100 max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <span class="bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-black uppercase">⚡ Đồng bộ Thời gian thực</span>
+                        <h3 class="text-2xl font-black text-gray-900 mt-2">Kết nối Cơ sở dữ liệu Supabase</h3>
+                    </div>
+                    <button @click="showSupabaseModal = false" class="text-gray-400 hover:text-gray-800 font-black text-xl">✕</button>
+                </div>
+                <p class="text-xs text-gray-500 mb-5 leading-relaxed">
+                    Dán <strong>Project URL</strong> và <strong>Anon Public Key</strong> từ dự án Supabase của bạn để đồng bộ toàn bộ Tài khoản, Đề thi, Bảng điểm và Nhật ký giám sát trực tuyến giữa mọi thiết bị.
+                </p>
+
+                <div class="space-y-4 mb-6">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Supabase Project URL</label>
+                        <input v-model="supabaseConfigInput.url" type="text" placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 font-mono text-xs focus:border-emerald-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Supabase Anon Public Key</label>
+                        <input v-model="supabaseConfigInput.anonKey" type="text" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-4 py-2.5 rounded-xl border border-gray-200 font-mono text-xs focus:border-emerald-500 outline-none">
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 text-slate-100 p-4 rounded-2xl mb-6">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-[11px] font-bold text-emerald-400 uppercase">📋 Mã SQL tạo bảng (Chạy 1 lần trong SQL Editor của Supabase):</span>
+                        <button @click="copySupabaseSQL" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1 rounded-lg text-[11px] font-bold">Sao chép SQL</button>
+                    </div>
+                    <pre class="text-[11px] font-mono overflow-x-auto text-slate-300 leading-relaxed select-all">{{ supabaseSetupSQL }}</pre>
+                </div>
+
+                <div class="flex flex-wrap gap-3">
+                    <button v-if="isSupabaseConnected" @click="disconnectSupabase" class="px-5 py-3 rounded-xl font-bold text-xs text-red-600 bg-red-50 hover:bg-red-100">Ngắt kết nối Cloud</button>
+                    <button @click="showSupabaseModal = false" class="flex-1 py-3 rounded-xl font-bold text-xs text-gray-600 bg-gray-100 hover:bg-gray-200">Đóng</button>
+                    <button @click="saveAndConnectSupabase" class="flex-1 py-3 rounded-xl font-black text-xs text-white bg-emerald-600 hover:bg-emerald-700 shadow-lg">✓ Lưu & Kết nối Supabase</button>
+                </div>
+            </div>
+        </div>
+
         <!-- MÀN HÌNH CHẤM BÀI AI -->
         <div v-if="isAIGradingSubmission" class="fixed inset-0 z-[250] bg-white/95 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6">
             <div class="animate-bounce text-6xl mb-4">🤖</div>
-            <h2 class="text-2xl font-black text-gray-800">EduExam Pro đang chấm điểm & lưu trữ...</h2>
-            <p class="text-gray-500 font-medium mt-1">Đang đối chiếu đáp án chuẩn, tính điểm thành phần và đồng bộ nhật ký giám sát.</p>
+            <h2 class="text-2xl font-black text-gray-800">EduExam Pro đang chấm điểm & đồng bộ...</h2>
+            <p class="text-gray-500 font-medium mt-1">Đang đối chiếu đáp án chuẩn, tính điểm thành phần và đẩy dữ liệu lên hệ thống.</p>
             <div class="mt-6 w-64 h-2 bg-gray-100 rounded-full overflow-hidden">
                 <div class="bg-blue-600 h-full animate-progress"></div>
             </div>
@@ -145,28 +186,28 @@
             </div>
         </div>
 
-        <!-- MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ / ADMIN LOGIN -->
+        <!-- MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ / ADMIN LOGIN (ĐÃ XÓA KHUNG TÀI KHOẢN MẪU) -->
         <div v-if="['login', 'register', 'admin-login'].includes(view)" class="min-h-screen bg-grid flex flex-col lg:flex-row items-center justify-center p-6 gap-12 relative overflow-hidden">
             <div class="absolute top-0 left-0 w-96 h-96 bg-blue-300 rounded-full mix-blend-multiply filter blur-[128px] opacity-60 animate-blob z-0 pointer-events-none"></div>
             <div class="absolute top-0 right-1/4 w-96 h-96 bg-purple-300 rounded-full mix-blend-multiply filter blur-[128px] opacity-60 animate-blob z-0 pointer-events-none" style="animation-delay: 2s;"></div>
             <div class="absolute -bottom-32 left-1/3 w-96 h-96 bg-cyan-300 rounded-full mix-blend-multiply filter blur-[128px] opacity-60 animate-blob z-0 pointer-events-none" style="animation-delay: 4s;"></div>
 
+            <!-- NÚT TRẠNG THÁI SUPABASE Ở GÓC TRÊN -->
+            <button @click="showSupabaseModal = true" class="fixed top-4 right-4 z-30 bg-white/90 backdrop-blur border border-gray-200 px-4 py-2 rounded-full text-xs font-bold shadow-sm hover:shadow-md transition flex items-center gap-2">
+                <span :class="isSupabaseConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'" class="w-2.5 h-2.5 rounded-full"></span>
+                <span>{{ isSupabaseConnected ? 'Supabase Cloud: Đã kết nối' : 'Chế độ Offline (Cấu hình Cloud)' }}</span>
+            </button>
+
             <div class="w-full lg:w-1/2 max-w-2xl text-center lg:text-left z-10 pt-6 lg:pt-0">
                 <div class="inline-flex items-center gap-2 bg-blue-50 text-blue-600 px-4 py-1.5 rounded-full text-xs font-bold mb-6 border border-blue-100 tracking-wider uppercase shadow-sm">
-                    🚀 Phiên bản nâng cấp toàn diện v5.0
+                    🚀 Hệ thống Khảo thí Trực tuyến v5.1
                 </div>
                 <h1 class="text-6xl lg:text-8xl font-black mb-6 tracking-tight drop-shadow-sm">
                     <span class="text-gray-900">Edu</span><span class="text-gradient">Exam</span>
                 </h1>
                 <p class="text-xl text-gray-600 mb-6 font-medium leading-relaxed">
-                    Nền tảng khảo thí thông minh tích hợp nhập đề Word/PDF, giám sát chống gian lận toàn màn hình, phân tích biểu đồ phổ điểm và xuất phiếu PDF chuẩn in ấn.
+                    Nền tảng khảo thí thông minh tích hợp nhập đề Word/PDF, giám sát chống gian lận toàn màn hình, phân tích biểu đồ phổ điểm và đồng bộ dữ liệu trực tuyến.
                 </p>
-                <div class="bg-white/90 backdrop-blur border border-gray-200 rounded-2xl p-4 text-xs text-gray-600 max-w-md mx-auto lg:mx-0 space-y-1.5 shadow-sm">
-                    <div class="font-black text-gray-800 uppercase mb-1">🔑 Tài khoản trải nghiệm hệ thống:</div>
-                    <div>• <strong>Học sinh:</strong> <code>hocsinh01</code> / <code>123456</code> (hoặc tự đăng ký mới)</div>
-                    <div>• <strong>Giáo viên:</strong> <code>giaovien01</code> / <code>123456</code></div>
-                    <div>• <strong>Quản trị viên:</strong> <code>admin</code> / <code>admin123</code> (tại mục Quản trị viên)</div>
-                </div>
             </div>
 
             <div class="w-full lg:w-1/3 max-w-md z-20 relative">
@@ -197,7 +238,7 @@
                         </div>
                         <div>
                             <label class="block text-sm font-bold text-gray-700 mb-1 ml-1">Tên đăng nhập</label>
-                            <input v-model="authForm.name" type="text" class="w-full px-5 py-3 bg-white/80 rounded-2xl border border-gray-200 focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 transition outline-none font-medium" placeholder="VD: hocsinh01">
+                            <input v-model="authForm.name" type="text" class="w-full px-5 py-3 bg-white/80 rounded-2xl border border-gray-200 focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 transition outline-none font-medium" placeholder="Nhập tên đăng nhập...">
                         </div>
                         <div>
                             <label class="block text-sm font-bold text-gray-700 mb-1 ml-1">Mật khẩu</label>
@@ -238,11 +279,24 @@
                         </div>
                         <div>
                             <h1 class="text-xl font-black text-gray-900 tracking-tight leading-none">EduPro</h1>
-                            <span class="text-[10px] font-bold text-blue-600 uppercase tracking-[0.2em]">Hệ thống thi v5.0</span>
+                            <span class="text-[10px] font-bold text-blue-600 uppercase tracking-[0.2em]">Hệ thống thi v5.1</span>
                         </div>
                     </div>
 
-                    <div class="flex items-center space-x-3">
+                    <div class="flex items-center space-x-2.5">
+                        <!-- NÚT SUPABASE SYNC TRÊN THANH MENU -->
+                        <button v-if="view !== 'taking-exam'" @click="showSupabaseModal = true" 
+                                :class="isSupabaseConnected ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'"
+                                class="px-3 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 hover:opacity-90 transition">
+                            <span :class="isSupabaseConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'" class="w-2 h-2 rounded-full"></span>
+                            <span class="hidden md:inline">{{ isSupabaseConnected ? 'Supabase Live' : 'Offline' }}</span>
+                        </button>
+
+                        <button v-if="isSupabaseConnected && view !== 'taking-exam'" @click="syncFromSupabase(true)" 
+                                class="p-2 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-100 text-xs font-bold" title="Đồng bộ dữ liệu mới nhất từ Supabase">
+                            🔄
+                        </button>
+
                         <button v-if="currentUser?.role === 'admin' && view === 'teacher-dash'" 
                                 @click="view = 'admin-dash'" 
                                 class="bg-purple-50 text-purple-700 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider border border-purple-100 hover:bg-purple-600 hover:text-white transition-all duration-300 shadow-sm flex items-center gap-2">
@@ -257,7 +311,7 @@
                             <span class="hidden md:inline">Giao diện Giáo viên</span>
                         </button>
 
-                        <div v-if="currentUser" class="hidden sm:flex flex-col items-end mr-2">
+                        <div v-if="currentUser" class="hidden sm:flex flex-col items-end mr-1">
                             <span class="text-xs font-black text-gray-800 leading-none">{{ currentUser.fullName || currentUser.name }}</span>
                             <span class="text-[9px] font-bold text-gray-400 uppercase tracking-tighter">
                                 {{ currentUser.role === 'admin' ? 'Quản trị viên' : (currentUser.role === 'teacher' ? 'Giáo viên' : 'Học sinh • ' + (currentUser.className || 'Tự do')) }}
@@ -284,9 +338,12 @@
                     <div class="mb-8 flex flex-wrap justify-between items-center gap-4">
                         <div>
                             <h2 class="text-2xl font-black text-gray-800">Hệ thống Quản trị Tài khoản & Bảo mật</h2>
-                            <p class="text-sm text-gray-500">Quản lý học sinh, giáo viên, nhập danh sách hàng loạt từ CSV và phân quyền</p>
+                            <p class="text-sm text-gray-500">Quản lý học sinh, giáo viên, nhập danh sách hàng loạt từ CSV và đồng bộ Cloud</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
+                            <button v-if="isSupabaseConnected" @click="pushAllToSupabase" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-sm flex items-center gap-1.5">
+                                <span>☁️</span> Đẩy dữ liệu lên Supabase
+                            </button>
                             <label class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-sm cursor-pointer flex items-center gap-1.5">
                                 <span>📥</span> Import Học sinh (.CSV)
                                 <input type="file" accept=".csv" @change="importUsersCSV" class="hidden">
@@ -467,15 +524,18 @@
                             <p class="text-gray-500 mt-1 font-medium">Chào mừng Thầy/Cô <span class="text-blue-600 font-bold">{{ currentUser.fullName || currentUser.name }}</span> quay trở lại EduExam Pro.</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
+                            <button v-if="isSupabaseConnected" @click="pushAllToSupabase" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-sm flex items-center gap-1.5">
+                                <span>☁️</span> Đồng bộ Đề lên Cloud
+                            </button>
                             <button @click="exportBackupJSON" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-sm flex items-center gap-1.5">
-                                <span>📦</span> Xuất Gói Dữ Liệu (.JSON)
+                                <span>📦</span> Xuất JSON
                             </button>
                             <label class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-sm cursor-pointer flex items-center gap-1.5">
-                                <span>📤</span> Nạp Bài Nộp (.EDUEXAM)
+                                <span>📤</span> Nạp Bài (.EDUEXAM)
                                 <input type="file" accept=".eduexam,.json" @change="importSubmissionPacket" class="hidden">
                             </label>
                             <button @click="exportResultsCSV" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-sm flex items-center gap-1.5">
-                                <span>📊</span> Xuất Bảng Điểm (.CSV)
+                                <span>📊</span> Xuất CSV
                             </button>
                         </div>
                     </div>
@@ -558,7 +618,6 @@
 
                     <!-- TAB 2: NHẬP ĐỀ TỰ ĐỘNG TỪ WORD / PDF & SOẠN ĐỀ ĐA DẠNG -->
                     <div v-if="teacherTab === 'ai-creator'" class="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-fadeIn">
-                        <!-- CỘT NHẬP FILE TỰ ĐỘNG -->
                         <div class="lg:col-span-5 bg-white rounded-3xl border border-gray-200 p-6 shadow-sm space-y-5 h-fit">
                             <div class="flex items-center gap-3">
                                 <span class="text-3xl">📄</span>
@@ -588,7 +647,6 @@
                             </button>
                         </div>
 
-                        <!-- CỘT BIÊN SOẠN & PHÁT HÀNH -->
                         <div class="lg:col-span-7 bg-white rounded-3xl border border-gray-200 p-6 md:p-8 shadow-sm space-y-5">
                             <h3 class="text-xl font-black text-gray-900">✍️ Biên tập & Phát hành Đề thi</h3>
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -652,7 +710,7 @@
                         </div>
                     </div>
 
-                    <!-- TAB 3: DASHBOARD BIỂU ĐỒ PHỔ ĐIỂM (CHART.JS) -->
+                    <!-- TAB 3: DASHBOARD BIỂU ĐỒ PHỔ ĐIỂM -->
                     <div v-if="teacherTab === 'analytics'" class="animate-fadeIn space-y-6">
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                             <div class="bg-white p-5 rounded-3xl border border-gray-200 shadow-sm">
@@ -809,7 +867,6 @@
                      3. CỔNG THI TRỰC TUYẾN CỦA HỌC SINH (STUDENT DASH)
                      ========================================================= -->
                 <div v-if="view === 'student-dash'" class="animate-fadeIn space-y-8">
-                    <!-- THÔNG BÁO KHÔI PHỤC BÀI THI DỞ DANG (CHỐNG MẤT DỮ LIỆU KHI F5) -->
                     <div v-if="savedInProgressExam" class="bg-amber-50 border-2 border-amber-300 rounded-3xl p-6 flex flex-col md:flex-row justify-between items-center gap-4 shadow-md animate-pulse">
                         <div class="flex items-center gap-4">
                             <span class="text-4xl">⚡</span>
@@ -835,11 +892,10 @@
                         </div>
                     </div>
 
-                    <!-- NHẬP MÃ PIN PHÒNG THI HOẶC CHỌN ĐỀ -->
                     <div class="flex flex-col md:flex-row justify-between items-center gap-4">
                         <h3 class="text-xl font-black text-gray-800">📚 Danh sách Đề thi đang mở</h3>
                         <div class="flex items-center gap-2 w-full md:w-auto">
-                            <input v-model="joinPinInput" type="text" maxlength="6" placeholder="Nhập mã PIN (VD: 123456)" class="px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-mono font-bold uppercase w-full md:w-52">
+                            <input v-model="joinPinInput" type="text" maxlength="6" placeholder="Nhập mã PIN phòng thi..." class="px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-mono font-bold uppercase w-full md:w-52">
                             <button @click="joinExamByPin" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs shrink-0">Vào bằng PIN</button>
                         </div>
                     </div>
@@ -861,7 +917,6 @@
                         </div>
                     </div>
 
-                    <!-- LỊCH SỬ BÀI THI ĐÃ NỘP CỦA HỌC SINH -->
                     <div class="bg-white rounded-3xl border border-gray-200 p-6 shadow-sm">
                         <h3 class="text-lg font-black text-gray-800 mb-4">📋 Lịch sử & Phiếu kết quả thi của bạn</h3>
                         <div v-if="studentSubmissions.length === 0" class="text-center py-6 text-gray-400 text-sm">Bạn chưa hoàn thành bài thi nào.</div>
@@ -880,7 +935,6 @@
                         </div>
                     </div>
 
-                    <!-- MODAL XÁC NHẬN QUY CHẾ GIÁM SÁT -->
                     <div v-if="showRulesModal" class="fixed inset-0 z-[150] modal-overlay flex items-center justify-center p-4">
                         <div class="bg-white rounded-3xl max-w-lg w-full p-8 shadow-2xl animate-fadeIn">
                             <div class="text-4xl mb-3">🛡️</div>
@@ -909,7 +963,6 @@
                     </div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                        <!-- CỘT NỘI DUNG CÂU HỎI -->
                         <div class="lg:col-span-8 bg-white rounded-3xl border border-gray-200 p-6 md:p-8 shadow-sm">
                             <div class="flex justify-between items-center pb-4 mb-6 border-b">
                                 <span class="bg-blue-600 text-white font-black px-4 py-1.5 rounded-xl text-sm">Câu {{ currentQuestionIndex + 1 }} / {{ activeQuestions.length }}</span>
@@ -923,7 +976,6 @@
 
                             <div class="text-lg md:text-xl font-bold text-gray-900 mb-8 leading-relaxed mathjax-content" v-html="currentQuestion.text"></div>
 
-                            <!-- CÂU TRẮC NGHIỆM 4 LỰA CHỌN / ĐÚNG SAI -->
                             <div v-if="currentQuestion.type !== 'short'" class="space-y-3.5">
                                 <div v-for="(opt, oIdx) in currentQuestion.displayOptions" :key="oIdx"
                                      @click="selectAnswer(currentQuestionIndex, opt.originalIndex)"
@@ -936,7 +988,6 @@
                                 </div>
                             </div>
 
-                            <!-- CÂU TRẢ LỜI NGẮN -->
                             <div v-else class="space-y-3">
                                 <label class="block text-xs font-black uppercase text-purple-700">✏️ Nhập câu trả lời ngắn của bạn:</label>
                                 <input v-model="userAnswers[currentQuestionIndex]" @input="persistExamProgress" type="text" placeholder="Gõ đáp án ngắn gọn vào đây..." class="w-full px-5 py-4 rounded-2xl border-2 border-purple-200 focus:border-purple-600 outline-none text-lg font-bold">
@@ -949,7 +1000,6 @@
                             </div>
                         </div>
 
-                        <!-- CỘT ĐỒNG HỒ & BẢNG CÂU HỎI -->
                         <div class="lg:col-span-4 space-y-6 sticky top-24">
                             <div class="bg-white rounded-3xl border p-6 text-center shadow-sm">
                                 <span class="text-xs font-black uppercase text-gray-400 block mb-1">Thời gian còn lại</span>
@@ -972,12 +1022,11 @@
                         </div>
                     </div>
 
-                    <!-- MODAL XÁC NHẬN NỘP BÀI -->
                     <div v-if="showSubmitModal" class="fixed inset-0 z-[150] modal-overlay flex items-center justify-center p-4">
                         <div class="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl text-center">
                             <div class="text-4xl mb-3">📤</div>
                             <h3 class="text-2xl font-black mb-2">Xác nhận nộp bài thi?</h3>
-                            <p class="text-sm text-gray-600 mb-6">Bạn đã trả lời <strong>{{ answeredCount }}/{{ activeQuestions.length }}</strong> câu. Kết quả sẽ được lưu tự động và xuất phiếu điểm PDF.</p>
+                            <p class="text-sm text-gray-600 mb-6">Bạn đã trả lời <strong>{{ answeredCount }}/{{ activeQuestions.length }}</strong> câu. Kết quả sẽ được lưu tự động và đồng bộ ngay.</p>
                             <div class="flex gap-3">
                                 <button @click="showSubmitModal = false" class="flex-1 py-3 rounded-xl font-bold bg-gray-100">Làm tiếp</button>
                                 <button @click="submitExam('manual')" class="flex-1 py-3 rounded-xl font-bold text-white bg-emerald-600">Nộp bài ngay</button>
@@ -1052,6 +1101,66 @@
 <script>
 const { createApp } = Vue;
 
+// BẠN CÓ THỂ ĐIỀN SẴN URL VÀ ANON KEY SUPABASE VÀO ĐÂY ĐỂ MỌI MÁY TỰ ĐỘNG KẾT NỐI:
+const DEFAULT_SUPABASE_URL = 'https://npaqcvomvqlfyaenznik.supabase.co';
+const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_vdbaSXAV3J5OBt4L_CtT5A_ALH9v9CS';
+
+const SUPABASE_SQL_SCHEMA = `CREATE TABLE IF NOT EXISTS edu_users (
+  id BIGINT PRIMARY KEY,
+  name TEXT UNIQUE NOT NULL,
+  full_name TEXT,
+  password TEXT NOT NULL,
+  role TEXT DEFAULT 'student',
+  class_name TEXT
+);
+
+CREATE TABLE IF NOT EXISTS edu_exams (
+  id TEXT PRIMARY KEY,
+  pin TEXT,
+  subject TEXT,
+  title TEXT NOT NULL,
+  description TEXT,
+  duration INT DEFAULT 15,
+  questions JSONB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS edu_submissions (
+  id TEXT PRIMARY KEY,
+  student_username TEXT,
+  student_name TEXT,
+  class_name TEXT,
+  exam_title TEXT,
+  score NUMERIC,
+  correct_count INT,
+  total_questions INT,
+  time_spent TEXT,
+  tab_violations INT DEFAULT 0,
+  submit_reason TEXT,
+  submitted_at TEXT,
+  details JSONB
+);
+
+CREATE TABLE IF NOT EXISTS edu_proctor_logs (
+  id BIGSERIAL PRIMARY KEY,
+  student_name TEXT,
+  class_name TEXT,
+  exam_title TEXT,
+  event TEXT,
+  severity TEXT,
+  action_taken TEXT,
+  timestamp TEXT
+);
+
+ALTER TABLE edu_users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE edu_exams ENABLE ROW LEVEL SECURITY;
+ALTER TABLE edu_submissions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE edu_proctor_logs ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Public Access Users" ON edu_users FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public Access Exams" ON edu_exams FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public Access Submissions" ON edu_submissions FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public Access Logs" ON edu_proctor_logs FOR ALL USING (true) WITH CHECK (true);`;
+
 const INITIAL_USERS = [
     { id: 1001, name: 'admin', fullName: 'Quản Trị Hệ Thống', password: 'admin123', role: 'admin', className: '' },
     { id: 1002, name: 'giaovien01', fullName: 'Cô Nguyễn Thị Lan', password: '123456', role: 'teacher', className: '' },
@@ -1116,12 +1225,21 @@ const PUBLIC_LIBRARY = [
 
 createApp({
     data() {
+        const savedSbUrl = localStorage.getItem('eduexam_sb_url') || DEFAULT_SUPABASE_URL;
+        const savedSbKey = localStorage.getItem('eduexam_sb_key') || DEFAULT_SUPABASE_ANON_KEY;
         return {
             view: 'login',
             currentUser: JSON.parse(localStorage.getItem('eduexam_current_user') || 'null'),
             authForm: { name: '', password: '', fullName: '', className: '9A1' },
             notification: { show: false, message: '', type: 'success' },
             isAIGradingSubmission: false,
+
+            // Supabase Cloud
+            supabaseClient: null,
+            isSupabaseConnected: false,
+            showSupabaseModal: false,
+            supabaseConfigInput: { url: savedSbUrl, anonKey: savedSbKey },
+            supabaseSetupSQL: SUPABASE_SQL_SCHEMA,
 
             // Users & Admin
             users: JSON.parse(localStorage.getItem('eduexam_users') || JSON.stringify(INITIAL_USERS)),
@@ -1182,11 +1300,14 @@ createApp({
             resultClassFilter: ''
         };
     },
-    mounted() {
+    async mounted() {
         if (this.currentUser) {
             if (this.currentUser.role === 'admin') this.view = 'admin-dash';
             else if (this.currentUser.role === 'teacher') this.view = 'teacher-dash';
             else this.view = 'student-dash';
+        }
+        if (this.supabaseConfigInput.url && this.supabaseConfigInput.anonKey) {
+            await this.initSupabase(this.supabaseConfigInput.url, this.supabaseConfigInput.anonKey, false);
         }
         this.typesetMath();
     },
@@ -1249,6 +1370,102 @@ createApp({
         }
     },
     methods: {
+        // --- SUPABASE CLOUD INTEGRATION ---
+        copySupabaseSQL() {
+            navigator.clipboard.writeText(this.supabaseSetupSQL);
+            this.notify('Đã sao chép mã SQL! Hãy dán vào SQL Editor trên Supabase và bấm Run.');
+        },
+        async saveAndConnectSupabase() {
+            const url = this.supabaseConfigInput.url.trim();
+            const key = this.supabaseConfigInput.anonKey.trim();
+            if (!url || !key) {
+                this.notify('Vui lòng nhập đầy đủ URL và Anon Key!', 'error');
+                return;
+            }
+            localStorage.setItem('eduexam_sb_url', url);
+            localStorage.setItem('eduexam_sb_key', key);
+            await this.initSupabase(url, key, true);
+            this.showSupabaseModal = false;
+        },
+        disconnectSupabase() {
+            localStorage.removeItem('eduexam_sb_url');
+            localStorage.removeItem('eduexam_sb_key');
+            this.supabaseClient = null;
+            this.isSupabaseConnected = false;
+            this.showSupabaseModal = false;
+            this.notify('Đã ngắt kết nối Supabase, chuyển sang chế độ Offline.', 'warning');
+        },
+        async initSupabase(url, key, showToast = true) {
+            try {
+                if (!window.supabase) return;
+                this.supabaseClient = window.supabase.createClient(url, key);
+                const { error } = await this.supabaseClient.from('edu_exams').select('id').limit(1);
+                if (error) {
+                    this.isSupabaseConnected = false;
+                    if (showToast) this.notify('Chưa tìm thấy bảng dữ liệu trên Supabase. Hãy chạy đoạn SQL tạo bảng trước!', 'warning');
+                    return;
+                }
+                this.isSupabaseConnected = true;
+                await this.syncFromSupabase(false);
+                if (showToast) this.notify('Kết nối Supabase Cloud thành công!');
+            } catch (err) {
+                this.isSupabaseConnected = false;
+                if (showToast) this.notify('Lỗi kết nối Supabase: ' + err.message, 'error');
+            }
+        },
+        async syncFromSupabase(showToast = true) {
+            if (!this.isSupabaseConnected || !this.supabaseClient) return;
+            try {
+                const [uRes, eRes, sRes, lRes] = await Promise.all([
+                    this.supabaseClient.from('edu_users').select('*'),
+                    this.supabaseClient.from('edu_exams').select('*'),
+                    this.supabaseClient.from('edu_submissions').select('*'),
+                    this.supabaseClient.from('edu_proctor_logs').select('*').order('id', { ascending: false }).limit(100)
+                ]);
+
+                if (uRes.data && uRes.data.length > 0) {
+                    this.users = uRes.data.map(u => ({
+                        id: u.id, name: u.name, fullName: u.full_name, password: u.password, role: u.role, className: u.class_name || ''
+                    }));
+                }
+                if (eRes.data && eRes.data.length > 0) {
+                    this.exams = eRes.data.map(e => ({
+                        id: e.id, pin: e.pin, subject: e.subject, title: e.title, description: e.description, duration: e.duration, questions: e.questions || []
+                    }));
+                }
+                if (sRes.data) {
+                    this.examSubmissions = sRes.data.map(s => ({
+                        id: s.id, studentUsername: s.student_username, studentName: s.student_name, className: s.class_name,
+                        examTitle: s.exam_title, score: Number(s.score), correctCount: s.correct_count, totalQuestions: s.total_questions,
+                        timeSpent: s.time_spent, tabViolations: s.tab_violations, submitReason: s.submit_reason, submittedAt: s.submitted_at, details: s.details || []
+                    })).reverse();
+                }
+                if (lRes.data) {
+                    this.proctorLogs = lRes.data.map(l => ({
+                        studentName: l.student_name, className: l.class_name, examTitle: l.exam_title,
+                        event: l.event, severity: l.severity, actionTaken: l.action_taken, timestamp: l.timestamp
+                    }));
+                }
+                this.saveAllStorage();
+                if (showToast) this.notify('Đã đồng bộ dữ liệu mới nhất từ Supabase Cloud!');
+            } catch (err) {
+                if (showToast) this.notify('Lỗi đồng bộ: ' + err.message, 'error');
+            }
+        },
+        async pushAllToSupabase() {
+            if (!this.isSupabaseConnected || !this.supabaseClient) return;
+            try {
+                const userRows = this.users.map(u => ({ id: u.id, name: u.name, full_name: u.fullName, password: u.password, role: u.role, class_name: u.className || '' }));
+                const examRows = this.exams.map(e => ({ id: e.id, pin: e.pin, subject: e.subject, title: e.title, description: e.description, duration: e.duration, questions: e.questions }));
+                await this.supabaseClient.from('edu_users').upsert(userRows);
+                await this.supabaseClient.from('edu_exams').upsert(examRows);
+                this.notify('Đã đẩy toàn bộ Tài khoản & Đề thi lên Supabase Cloud!');
+            } catch (err) {
+                this.notify('Lỗi đẩy dữ liệu lên Supabase: ' + err.message, 'error');
+            }
+        },
+
+        // --- CORE UTILS ---
         typesetMath() {
             this.$nextTick(() => {
                 if (window.MathJax && window.MathJax.typesetPromise) {
@@ -1283,7 +1500,7 @@ createApp({
         },
 
         // --- AUTH ---
-        handleRegister() {
+        async handleRegister() {
             const name = this.authForm.name.trim().toLowerCase();
             const password = this.authForm.password.trim();
             const fullName = this.authForm.fullName.trim();
@@ -1306,10 +1523,16 @@ createApp({
             this.users.push(newUser);
             this.currentUser = newUser;
             this.saveAllStorage();
+            if (this.isSupabaseConnected && this.supabaseClient) {
+                await this.supabaseClient.from('edu_users').upsert([{
+                    id: newUser.id, name: newUser.name, full_name: newUser.fullName, password: newUser.password, role: newUser.role, class_name: newUser.className
+                }]);
+            }
             this.view = 'student-dash';
             this.notify(`Đăng ký thành công! Chào mừng ${fullName}.`);
         },
-        handleLogin() {
+        async handleLogin() {
+            if (this.isSupabaseConnected) await this.syncFromSupabase(false);
             const name = this.authForm.name.trim().toLowerCase();
             const password = this.authForm.password.trim();
             const found = this.users.find(u => u.name.toLowerCase() === name && u.password === password);
@@ -1346,11 +1569,15 @@ createApp({
             else this.selectedUsers = [];
         },
         openEditModal(user) { this.editUserData = { ...user }; this.showEditModal = true; },
-        saveUserEdit() {
+        async saveUserEdit() {
             const idx = this.users.findIndex(u => u.id === this.editUserData.id);
             if (idx !== -1) {
                 this.users[idx] = { ...this.editUserData };
                 this.saveAllStorage();
+                if (this.isSupabaseConnected && this.supabaseClient) {
+                    const u = this.users[idx];
+                    await this.supabaseClient.from('edu_users').upsert([{ id: u.id, name: u.name, full_name: u.fullName, password: u.password, role: u.role, class_name: u.className || '' }]);
+                }
                 this.notify('Cập nhật tài khoản thành công!');
             }
             this.showEditModal = false;
@@ -1359,54 +1586,69 @@ createApp({
             this.newUserData = { name: '', fullName: '', password: '', role: 'student', className: '9A1' };
             this.showAddModal = true;
         },
-        saveNewUser() {
+        async saveNewUser() {
             if (!this.newUserData.name || !this.newUserData.password) {
                 this.notify('Vui lòng nhập tên đăng nhập và mật khẩu!', 'error');
                 return;
             }
-            this.users.push({ id: Math.floor(1000 + Math.random() * 9000), ...this.newUserData });
+            const u = { id: Math.floor(1000 + Math.random() * 9000), ...this.newUserData };
+            this.users.push(u);
             this.saveAllStorage();
+            if (this.isSupabaseConnected && this.supabaseClient) {
+                await this.supabaseClient.from('edu_users').upsert([{ id: u.id, name: u.name, full_name: u.fullName, password: u.password, role: u.role, class_name: u.className || '' }]);
+            }
             this.showAddModal = false;
             this.notify('Đã tạo tài khoản mới!');
         },
-        deleteUser(user) {
+        async deleteUser(user) {
             this.users = this.users.filter(u => u.id !== user.id);
             this.saveAllStorage();
+            if (this.isSupabaseConnected && this.supabaseClient) {
+                await this.supabaseClient.from('edu_users').delete().eq('id', user.id);
+            }
             this.notify('Đã xóa tài khoản!');
         },
-        bulkDeleteUsers() {
-            this.users = this.users.filter(u => !this.selectedUsers.includes(u.id));
+        async bulkDeleteUsers() {
+            const ids = [...this.selectedUsers];
+            this.users = this.users.filter(u => !ids.includes(u.id));
             this.selectedUsers = [];
             this.saveAllStorage();
+            if (this.isSupabaseConnected && this.supabaseClient) {
+                await this.supabaseClient.from('edu_users').delete().in('id', ids);
+            }
             this.notify('Đã xóa các tài khoản đã chọn!');
         },
         importUsersCSV(e) {
             const file = e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = (evt) => {
+            reader.onload = async (evt) => {
                 const lines = evt.target.result.split(/\r?\n/).filter(l => l.trim() !== '');
-                let count = 0;
+                const added = [];
                 lines.forEach((line, i) => {
                     if (i === 0 && line.toLowerCase().includes('username')) return;
                     const parts = line.split(',').map(p => p.trim().replace(/^"|"$/g, ''));
                     if (parts.length >= 2 && parts[0]) {
                         const uname = parts[0].toLowerCase();
                         if (!this.users.some(u => u.name === uname)) {
-                            this.users.push({
+                            const newU = {
                                 id: Math.floor(1000 + Math.random() * 9000),
                                 name: uname,
                                 fullName: parts[1] || uname,
                                 password: parts[2] || '123456',
                                 className: parts[3] || '9A1',
                                 role: 'student'
-                            });
-                            count++;
+                            };
+                            this.users.push(newU);
+                            added.push(newU);
                         }
                     }
                 });
                 this.saveAllStorage();
-                this.notify(`Đã nhập thành công ${count} tài khoản học sinh từ CSV!`);
+                if (this.isSupabaseConnected && this.supabaseClient && added.length > 0) {
+                    await this.supabaseClient.from('edu_users').upsert(added.map(u => ({ id: u.id, name: u.name, full_name: u.fullName, password: u.password, role: u.role, class_name: u.className })));
+                }
+                this.notify(`Đã nhập thành công ${added.length} tài khoản học sinh từ CSV!`);
             };
             reader.readAsText(file, 'UTF-8');
         },
@@ -1490,39 +1732,52 @@ createApp({
             if (e.target.checked) this.selectedExams = this.filteredExams.map(ex => ex.id);
             else this.selectedExams = [];
         },
-        bulkDeleteExams() {
-            this.exams = this.exams.filter(ex => !this.selectedExams.includes(ex.id));
+        async bulkDeleteExams() {
+            const ids = [...this.selectedExams];
+            this.exams = this.exams.filter(ex => !ids.includes(ex.id));
             this.selectedExams = [];
             this.saveAllStorage();
+            if (this.isSupabaseConnected && this.supabaseClient) {
+                await this.supabaseClient.from('edu_exams').delete().in('id', ids);
+            }
             this.notify('Đã xóa các đề thi đã chọn!');
         },
-        deleteSingleExam(id) {
+        async deleteSingleExam(id) {
             this.exams = this.exams.filter(ex => ex.id !== id);
             this.saveAllStorage();
+            if (this.isSupabaseConnected && this.supabaseClient) {
+                await this.supabaseClient.from('edu_exams').delete().eq('id', id);
+            }
             this.notify('Đã xóa đề thi!');
         },
-        duplicateExam(exam) {
+        async duplicateExam(exam) {
             const copy = JSON.parse(JSON.stringify(exam));
             copy.id = 'EX-' + Math.floor(100 + Math.random() * 900);
             copy.pin = String(Math.floor(100000 + Math.random() * 900000));
             copy.title = copy.title + ' (Bản sao)';
             this.exams.unshift(copy);
             this.saveAllStorage();
+            if (this.isSupabaseConnected && this.supabaseClient) {
+                await this.supabaseClient.from('edu_exams').upsert([copy]);
+            }
             this.notify('Đã nhân bản đề thi!');
         },
-        cloneFromLibrary(lib) {
+        async cloneFromLibrary(lib) {
             const copy = JSON.parse(JSON.stringify(lib));
             copy.id = 'EX-' + Math.floor(100 + Math.random() * 900);
             copy.pin = String(Math.floor(100000 + Math.random() * 900000));
             this.exams.unshift(copy);
             this.saveAllStorage();
+            if (this.isSupabaseConnected && this.supabaseClient) {
+                await this.supabaseClient.from('edu_exams').upsert([copy]);
+            }
             this.teacherTab = 'exams';
             this.notify(`Đã tải đề "${lib.title}" vào kho đề của bạn!`);
         },
         addQuestionToNewExam(type = 'mc') {
             this.newExamForm.questions.push({ type, text: '', options: ['', '', '', ''], correct: 0, shortAnswer: '', explanation: '' });
         },
-        publishNewExam() {
+        async publishNewExam() {
             if (!this.newExamForm.title.trim()) {
                 this.notify('Vui lòng nhập tên đề thi!', 'error');
                 return;
@@ -1532,7 +1787,7 @@ createApp({
                 this.notify('Cần ít nhất 1 câu hỏi hợp lệ!', 'error');
                 return;
             }
-            this.exams.unshift({
+            const newEx = {
                 id: 'EX-' + Math.floor(100 + Math.random() * 900),
                 pin: this.newExamForm.pin || String(Math.floor(100000 + Math.random() * 900000)),
                 title: this.newExamForm.title,
@@ -1540,8 +1795,12 @@ createApp({
                 duration: this.newExamForm.duration || 15,
                 description: this.newExamForm.description,
                 questions: JSON.parse(JSON.stringify(validQuestions))
-            });
+            };
+            this.exams.unshift(newEx);
             this.saveAllStorage();
+            if (this.isSupabaseConnected && this.supabaseClient) {
+                await this.supabaseClient.from('edu_exams').upsert([newEx]);
+            }
             this.newExamForm = { title: '', subject: 'Tin học 9', duration: 15, pin: '123456', description: '', questions: [{ type: 'mc', text: '', options: ['', '', '', ''], correct: 0, shortAnswer: '', explanation: '' }] };
             this.teacherTab = 'exams';
             this.notify('Đã phát hành đề thi mới thành công!');
@@ -1557,7 +1816,7 @@ createApp({
         prevSlide() { if (this.currentSlide > 0) { this.currentSlide--; this.showSlideAnswer = false; } },
         nextSlide() { if (this.currentSlide < this.currentExam.questions.length - 1) { this.currentSlide++; this.showSlideAnswer = false; } },
 
-        // --- CHARTS (CHART.JS) ---
+        // --- CHARTS ---
         switchToAnalyticsTab() {
             this.teacherTab = 'analytics';
             this.$nextTick(() => this.renderCharts());
@@ -1570,7 +1829,7 @@ createApp({
             if (this.scoreChartInstance) this.scoreChartInstance.destroy();
             if (this.gradeChartInstance) this.gradeChartInstance.destroy();
 
-            const buckets = [0, 0, 0, 0]; // <5, 5-6.9, 7-8.4, 8.5-10
+            const buckets = [0, 0, 0, 0];
             this.examSubmissions.forEach(s => {
                 const sc = Number(s.score);
                 if (sc < 5) buckets[0]++;
@@ -1607,7 +1866,8 @@ createApp({
         },
 
         // --- STUDENT EXAM, FULLSCREEN LOCK & AUTO-RESUME ---
-        joinExamByPin() {
+        async joinExamByPin() {
+            if (this.isSupabaseConnected) await this.syncFromSupabase(false);
             const pin = this.joinPinInput.trim();
             const found = this.exams.find(e => e.pin === pin);
             if (!found) {
@@ -1712,11 +1972,11 @@ createApp({
                 }
             }, 1000);
         },
-        recordViolation(reasonText) {
+        async recordViolation(reasonText) {
             if (this.view !== 'taking-exam') return;
             this.tabSwitchCount++;
             const isMax = this.tabSwitchCount >= 3;
-            this.proctorLogs.unshift({
+            const logItem = {
                 studentName: this.currentUser.fullName || this.currentUser.name,
                 className: this.currentUser.className || 'Tự do',
                 examTitle: this.currentExam.title,
@@ -1724,9 +1984,22 @@ createApp({
                 severity: isMax ? 'high' : 'medium',
                 actionTaken: isMax ? 'Tự động thu bài' : 'Cảnh báo thí sinh',
                 timestamp: new Date().toLocaleTimeString('vi-VN')
-            });
+            };
+            this.proctorLogs.unshift(logItem);
             this.saveAllStorage();
             this.persistExamProgress();
+
+            if (this.isSupabaseConnected && this.supabaseClient) {
+                await this.supabaseClient.from('edu_proctor_logs').insert([{
+                    student_name: logItem.studentName,
+                    class_name: logItem.className,
+                    exam_title: logItem.examTitle,
+                    event: logItem.event,
+                    severity: logItem.severity,
+                    action_taken: logItem.actionTaken,
+                    timestamp: logItem.timestamp
+                }]);
+            }
 
             if (isMax) {
                 this.submitExam('violation');
@@ -1774,7 +2047,7 @@ createApp({
             }
             return ans === q.correct;
         },
-        submitExam(reason = 'manual') {
+        async submitExam(reason = 'manual') {
             this.showSubmitModal = false;
             clearInterval(this.timerInterval);
             this.detachProctoringListeners();
@@ -1824,6 +2097,24 @@ createApp({
             this.latestSubmission = record;
             this.saveAllStorage();
 
+            if (this.isSupabaseConnected && this.supabaseClient) {
+                await this.supabaseClient.from('edu_submissions').upsert([{
+                    id: record.id,
+                    student_username: record.studentUsername,
+                    student_name: record.studentName,
+                    class_name: record.className,
+                    exam_title: record.examTitle,
+                    score: record.score,
+                    correct_count: record.correctCount,
+                    total_questions: record.totalQuestions,
+                    time_spent: record.timeSpent,
+                    tab_violations: record.tabViolations,
+                    submit_reason: record.submitReason,
+                    submitted_at: record.submittedAt,
+                    details: record.details
+                }]);
+            }
+
             setTimeout(() => {
                 this.isAIGradingSubmission = false;
                 this.view = 'exam-result';
@@ -1847,7 +2138,7 @@ createApp({
                 <div style="border-bottom: 3px solid #2563eb; padding-bottom: 14px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center;">
                     <div>
                         <h1 style="margin:0; font-size:20px; color:#1d4ed8;">PHIẾU BÁO ĐIỂM THI TRỰC TUYẾN</h1>
-                        <p style="margin:4px 0 0; font-size:12px; color:#64748b;">Hệ thống Khảo thí Thông minh EduExam Pro v5.0</p>
+                        <p style="margin:4px 0 0; font-size:12px; color:#64748b;">Hệ thống Khảo thí Thông minh EduExam Pro v5.1</p>
                     </div>
                     <div style="text-align:right; font-size:12px;">
                         <strong>Mã phiếu: ${sub.id}</strong><br/>Ngày thi: ${sub.submittedAt}
@@ -1885,7 +2176,7 @@ createApp({
             a.download = `BaiNop_${sub.studentUsername}_${sub.id}.eduexam`;
             a.click();
             URL.revokeObjectURL(url);
-            this.notify('Đã tải gói bài nộp (.eduexam) để gửi cho giáo viên!');
+            this.notify('Đã tải gói bài nộp (.eduexam)!');
         },
         importSubmissionPacket(e) {
             const file = e.target.files[0];
@@ -1935,9 +2226,12 @@ createApp({
             URL.revokeObjectURL(url);
             this.notify('Đã xuất bảng điểm tổng hợp (.CSV)!');
         },
-        clearProctorLogs() {
+        async clearProctorLogs() {
             this.proctorLogs = [];
             this.saveAllStorage();
+            if (this.isSupabaseConnected && this.supabaseClient) {
+                await this.supabaseClient.from('edu_proctor_logs').delete().neq('id', 0);
+            }
             this.notify('Đã xóa nhật ký giám sát cũ.');
         }
     }
